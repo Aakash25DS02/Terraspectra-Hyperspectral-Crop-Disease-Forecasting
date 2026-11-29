@@ -102,7 +102,7 @@ def system_readiness():
         ),
         "ml_inference_configured": False,
         "message": (
-            "Backend is running. ML inference integration is pending."
+            "Backend is running. ML model integration is pending."
         ),
     }
 
@@ -133,4 +133,54 @@ def dataset_statistics():
         "spectral_bands": dataset["spectral_bands"],
         "number_of_classes": len(dataset["classes"]),
         "class_statistics": class_statistics,
+    }
+
+
+@router.get("/api/v1/dataset/class-analysis")
+def dataset_class_analysis():
+    dataset = get_dataset_info_safely()
+
+    distribution = dataset["class_distribution"]
+
+    if not distribution:
+        raise HTTPException(
+            status_code=503,
+            detail="Dataset class distribution is unavailable.",
+        )
+
+    largest_class = max(distribution, key=distribution.get)
+    smallest_class = min(distribution, key=distribution.get)
+
+    largest_count = distribution[largest_class]
+    smallest_count = distribution[smallest_class]
+
+    is_imbalanced = (
+        smallest_count == 0
+        or largest_count > 2 * smallest_count
+    )
+
+    return {
+        "status": "success",
+        "total_samples": dataset["total_samples"],
+        "number_of_classes": len(distribution),
+        "largest_class": {
+            "name": largest_class,
+            "samples": largest_count,
+        },
+        "smallest_class": {
+            "name": smallest_class,
+            "samples": smallest_count,
+        },
+        "class_imbalance": {
+            "is_imbalanced": is_imbalanced,
+            "ratio": round(
+                largest_count / smallest_count, 2
+            ) if smallest_count else None,
+            "message": (
+                "Dataset appears imbalanced."
+                if is_imbalanced
+                else "No severe class imbalance detected."
+            ),
+        },
+        "class_distribution": distribution,
     }

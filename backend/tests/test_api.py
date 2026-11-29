@@ -93,6 +93,48 @@ class TestTerraSpectraAPI(unittest.TestCase):
 
         self.assertEqual(total_class_samples, 500)
 
+    def test_dataset_class_analysis(self):
+        response = client.get("/api/v1/dataset/class-analysis")
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "success")
+        self.assertEqual(data["total_samples"], 500)
+        self.assertEqual(data["number_of_classes"], 5)
+
+        self.assertEqual(
+            data["largest_class"]["name"],
+            "bacterial",
+        )
+        self.assertEqual(
+            data["largest_class"]["samples"],
+            113,
+        )
+
+        self.assertEqual(
+            data["smallest_class"]["name"],
+            "fungal",
+        )
+        self.assertEqual(
+            data["smallest_class"]["samples"],
+            94,
+        )
+
+        self.assertFalse(
+            data["class_imbalance"]["is_imbalanced"]
+        )
+        self.assertEqual(
+            data["class_imbalance"]["ratio"],
+            1.2,
+        )
+
+        self.assertEqual(
+            sum(data["class_distribution"].values()),
+            500,
+        )
+
     def test_model_status(self):
         response = client.get("/api/v1/model/status")
         self.assertEqual(response.status_code, 200)
