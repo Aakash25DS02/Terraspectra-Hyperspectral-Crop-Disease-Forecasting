@@ -1,15 +1,9 @@
-export default function Sidebar({
-  activePage,
-  setActivePage
-}) {
+export default function Sidebar ({ activePage, setActivePage }) {
   return (
-    <aside className="sidebar">
+    <aside className='sidebar'>
       <nav>
-
         <button
-          className={`nav-item ${
-            activePage === 'dashboard' ? 'active' : ''
-          }`}
+          className={`nav-item ${activePage === 'dashboard' ? 'active' : ''}`}
           onClick={() => setActivePage('dashboard')}
         >
           <span>📊</span>
@@ -17,7 +11,7 @@ export default function Sidebar({
         </button>
 
         <button
-          className="nav-item"
+          className={`nav-item ${activePage === 'risk' ? 'active' : ''}`}
           onClick={() => setActivePage('risk')}
         >
           <span>🗺️</span>
@@ -25,7 +19,7 @@ export default function Sidebar({
         </button>
 
         <button
-          className="nav-item"
+          className={`nav-item ${activePage === 'history' ? 'active' : ''}`}
           onClick={() => setActivePage('history')}
         >
           <span>📈</span>
@@ -33,18 +27,15 @@ export default function Sidebar({
         </button>
 
         <button
-          className={`nav-item ${
-            activePage === 'ai' ? 'active' : ''
-          }`}
+          className={`nav-item ${activePage === 'ai' ? 'active' : ''}`}
           onClick={() => setActivePage('ai')}
         >
           <span>🤖</span>
           <span>AI Assistant</span>
         </button>
-
       </nav>
 
-      <div className="sidebar-bottom">
+      <div className='sidebar-bottom'>
         <p>TerraSpectra</p>
         <small>AI-Powered Agriculture</small>
       </div>

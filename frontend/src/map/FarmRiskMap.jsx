@@ -101,7 +101,7 @@ export default function FarmRiskMap ({
     } else {
       setSelectedZone(null)
     }
-  }, [externalSelectedZone])
+  }, [externalSelectedZone, farmZoneFeatures])
 
   const filteredZones = {
     type: 'FeatureCollection',

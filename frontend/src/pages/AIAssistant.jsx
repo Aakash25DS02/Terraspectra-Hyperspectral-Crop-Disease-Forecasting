@@ -44,7 +44,7 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
   }
 
   return (
-    <main className='dashboard'>
+    <main className='page-content ai-page'>
       <div className='page-heading'>
         <div>
           <span className='page-label'>TERRASPECTRA AI</span>

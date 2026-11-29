@@ -1,4 +1,5 @@
 import { farmZones } from '../data/farmData'
+import ZoneRiskChart from './ZoneRiskChart'
 
 export default function RiskAnalytics ({
   onRiskSelect,
@@ -174,6 +175,8 @@ export default function RiskAnalytics ({
         </div>
 
       </div>
+
+      <ZoneRiskChart />
 
       {/* AI Monitoring Summary */}
 

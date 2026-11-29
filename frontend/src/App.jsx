@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
+import RiskAnalysis from './pages/RiskAnalysis'
+import HistoricalAnalysis from './pages/HistoricalAnalysis'
 import AIAssistant from './pages/AIAssistant'
 
 function App () {
@@ -10,6 +12,21 @@ function App () {
 
   const [mapRiskFilter, setMapRiskFilter] = useState('all')
   const [mapSelectedZone, setMapSelectedZone] = useState(null)
+
+  useEffect(() => {
+    if (activePage === 'dashboard' && mapSelectedZone) {
+      setTimeout(() => {
+        const mapSection = document.querySelector('.map-section')
+
+        if (mapSection) {
+          mapSection.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          })
+        }
+      }, 100)
+    }
+  }, [activePage, mapSelectedZone])
 
   const openAIForZone = zone => {
     setSelectedZone(zone)
@@ -33,10 +50,7 @@ function App () {
       <Header />
 
       <div className='main-layout'>
-        <Sidebar
-          activePage={activePage}
-          setActivePage={setActivePage}
-        />
+        <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
         {activePage === 'dashboard' && (
           <Dashboard
@@ -48,9 +62,16 @@ function App () {
           />
         )}
 
-        {activePage === 'ai' && (
-          <AIAssistant selectedZone={selectedZone} />
+        {activePage === 'risk' && (
+          <RiskAnalysis
+            onZoneSelect={handleZoneSelect}
+            onAskAI={openAIForZone}
+          />
         )}
+
+        {activePage === 'history' && <HistoricalAnalysis />}
+
+        {activePage === 'ai' && <AIAssistant selectedZone={selectedZone} />}
       </div>
     </div>
   )
