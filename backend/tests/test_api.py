@@ -4,6 +4,9 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+import h5py
+import numpy as np
+
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
@@ -59,8 +62,20 @@ class TestTerraSpectraAPI(unittest.TestCase):
 
     def test_dataset_validation(self):
         response = client.get("/api/v1/dataset/validate")
+
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.json()["valid"])
+
+        data = response.json()
+
+        self.assertTrue(data["valid"])
+        self.assertTrue(data["checks"]["image_values_are_finite"])
+        self.assertTrue(
+            data["checks"]["image_values_in_expected_range"]
+        )
+        self.assertTrue(data["checks"]["wavelengths_are_finite"])
+        self.assertTrue(
+            data["checks"]["wavelengths_are_strictly_increasing"]
+        )
 
     def test_dataset_validation_endpoint_structure(self):
         response = client.get("/api/v1/dataset/validate")
@@ -69,6 +84,8 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertIn("checks", data)
         self.assertIn("details", data)
         self.assertIn("errors", data)
+        self.assertIn("image_quality", data["details"])
+        self.assertIn("wavelength_quality", data["details"])
 
     def test_dataset_statistics(self):
         response = client.get("/api/v1/dataset/statistics")
@@ -104,31 +121,14 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertEqual(data["total_samples"], 500)
         self.assertEqual(data["number_of_classes"], 5)
 
-        self.assertEqual(
-            data["largest_class"]["name"],
-            "bacterial",
-        )
-        self.assertEqual(
-            data["largest_class"]["samples"],
-            113,
-        )
+        self.assertEqual(data["largest_class"]["name"], "bacterial")
+        self.assertEqual(data["largest_class"]["samples"], 113)
 
-        self.assertEqual(
-            data["smallest_class"]["name"],
-            "fungal",
-        )
-        self.assertEqual(
-            data["smallest_class"]["samples"],
-            94,
-        )
+        self.assertEqual(data["smallest_class"]["name"], "fungal")
+        self.assertEqual(data["smallest_class"]["samples"], 94)
 
-        self.assertFalse(
-            data["class_imbalance"]["is_imbalanced"]
-        )
-        self.assertEqual(
-            data["class_imbalance"]["ratio"],
-            1.2,
-        )
+        self.assertFalse(data["class_imbalance"]["is_imbalanced"])
+        self.assertEqual(data["class_imbalance"]["ratio"], 1.2)
 
         self.assertEqual(
             sum(data["class_distribution"].values()),
@@ -217,6 +217,121 @@ class TestDatasetValidationService(unittest.TestCase):
         self.assertEqual(details["image_shape"], [500, 64, 64, 100])
         self.assertEqual(details["label_shape"], [500])
         self.assertEqual(details["wavelength_shape"], [100])
+
+
+class TestDatasetNumericalQuality(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.temp_path = Path(self.temp_dir.name)
+
+        self.dataset_path = self.temp_path / "test_dataset.h5"
+        self.class_names_path = self.temp_path / "class_names.txt"
+
+        self.class_names_path.write_text(
+            "0: healthy\n1: fungal\n",
+            encoding="utf-8",
+        )
+
+        self.dataset_patcher = patch(
+            "backend.app.services.dataset_validation_service.DATASET_PATH",
+            self.dataset_path,
+        )
+
+        self.class_path_patcher = patch(
+            "backend.app.services.dataset_validation_service.CLASS_NAMES_PATH",
+            self.class_names_path,
+        )
+
+        self.names_patcher = patch(
+            "backend.app.services.dataset_validation_service.load_class_names",
+            return_value={0: "healthy", 1: "fungal"},
+        )
+
+        self.dataset_patcher.start()
+        self.class_path_patcher.start()
+        self.names_patcher.start()
+
+    def tearDown(self):
+        self.names_patcher.stop()
+        self.class_path_patcher.stop()
+        self.dataset_patcher.stop()
+        self.temp_dir.cleanup()
+
+    def create_test_dataset(self, images, wavelengths=None):
+        if wavelengths is None:
+            wavelengths = np.array([400.0, 500.0])
+
+        labels = np.array([0, 1], dtype=np.int64)
+
+        with h5py.File(self.dataset_path, "w") as file:
+            file.create_dataset("images", data=images)
+            file.create_dataset("labels", data=labels)
+            file.create_dataset("wavelengths", data=wavelengths)
+
+    def test_valid_numerical_data(self):
+        images = np.ones((2, 2, 2, 2), dtype=np.float32)
+
+        self.create_test_dataset(images)
+
+        result = validate_dataset()
+
+        self.assertTrue(result["valid"])
+        self.assertTrue(result["checks"]["image_values_are_finite"])
+        self.assertTrue(
+            result["checks"]["image_values_in_expected_range"]
+        )
+        self.assertTrue(result["checks"]["wavelengths_are_finite"])
+        self.assertTrue(
+            result["checks"]["wavelengths_are_strictly_increasing"]
+        )
+
+    def test_nan_and_infinite_image_values(self):
+        images = np.ones((2, 2, 2, 2), dtype=np.float32)
+
+        images[0, 0, 0, 0] = np.nan
+        images[1, 0, 0, 0] = np.inf
+
+        self.create_test_dataset(images)
+
+        result = validate_dataset()
+
+        self.assertFalse(result["valid"])
+        self.assertFalse(result["checks"]["image_values_are_finite"])
+
+        quality = result["details"]["image_quality"]
+
+        self.assertEqual(quality["nan_count"], 1)
+        self.assertEqual(quality["infinite_count"], 1)
+
+    def test_image_values_outside_expected_range(self):
+        images = np.ones((2, 2, 2, 2), dtype=np.float32)
+
+        images[0, 0, 0, 0] = -0.1
+        images[1, 0, 0, 0] = 1.2
+
+        self.create_test_dataset(images)
+
+        result = validate_dataset()
+
+        self.assertFalse(result["valid"])
+        self.assertFalse(
+            result["checks"]["image_values_in_expected_range"]
+        )
+
+    def test_wavelengths_not_strictly_increasing(self):
+        images = np.ones((2, 2, 2, 2), dtype=np.float32)
+
+        wavelengths = np.array([500.0, 400.0])
+
+        self.create_test_dataset(images, wavelengths)
+
+        result = validate_dataset()
+
+        self.assertFalse(result["valid"])
+        self.assertFalse(
+            result["checks"]["wavelengths_are_strictly_increasing"]
+        )
 
 
 if __name__ == "__main__":
