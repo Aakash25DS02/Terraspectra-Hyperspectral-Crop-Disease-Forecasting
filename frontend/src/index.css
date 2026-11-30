@@ -1594,3 +1594,126 @@ button {
   height: 320px;
   margin-top: 10px;
 }
+
+/* ================================
+   DAY 14 - SELECTED ZONE SUMMARY
+================================ */
+
+.selected-zone-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid rgba(80, 120, 90, 0.18);
+  border-radius: 14px;
+  background: rgba(240, 245, 240, 0.9);
+  box-sizing: border-box;
+}
+
+.selected-zone-summary span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #6b7280;
+}
+
+.selected-zone-summary h3 {
+  margin: 0;
+  font-size: 20px;
+  color: #1f4d35;
+}
+
+.selected-zone-summary p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.zone-summary-button {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 9px;
+  background: #4f8f5b;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zone-summary-button:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 700px) {
+  .selected-zone-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .zone-summary-button {
+    width: 100%;
+  }
+}
+
+/* ================================
+   DAY 14 - SELECTED ZONE METRICS
+================================ */
+
+.selected-zone-summary-info {
+  min-width: 0;
+}
+
+.selected-zone-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(100px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.selected-zone-metrics > div {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.selected-zone-metrics span {
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.selected-zone-metrics strong {
+  font-size: 14px;
+  color: #111827;
+}
+
+.selected-zone-metrics .risk-healthy {
+  color: #36884b;
+}
+
+.selected-zone-metrics .risk-moderate {
+  color: #c48d18;
+}
+
+.selected-zone-metrics .risk-high {
+  color: #d93636;
+}
+
+@media (max-width: 900px) {
+  .selected-zone-metrics {
+    grid-template-columns: repeat(2, minmax(100px, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .selected-zone-metrics {
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}

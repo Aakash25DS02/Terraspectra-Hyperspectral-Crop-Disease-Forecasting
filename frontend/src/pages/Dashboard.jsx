@@ -118,6 +118,69 @@ export default function Dashboard ({
 
       <RiskOverview />
 
+      {mapSelectedZone && (
+        <section className='selected-zone-summary'>
+          <div className='selected-zone-summary-info'>
+            <span>SELECTED ZONE</span>
+
+            <h3>{mapSelectedZone}</h3>
+
+            <div className='selected-zone-metrics'>
+              {(() => {
+                const selectedZone = farmZones.find(
+                  zone => zone.zone === mapSelectedZone
+                )
+
+                if (!selectedZone) {
+                  return null
+                }
+
+                return (
+                  <>
+                    <div>
+                      <span>Risk Score</span>
+                      <strong>{selectedZone.score}%</strong>
+                    </div>
+
+                    <div>
+                      <span>Risk Level</span>
+                      <strong className={`risk-${selectedZone.risk}`}>
+                        {selectedZone.risk.toUpperCase()}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Crop</span>
+                      <strong>{selectedZone.crop}</strong>
+                    </div>
+
+                    <div>
+                      <span>AI Confidence</span>
+                      <strong>{selectedZone.confidence}%</strong>
+                    </div>
+                  </>
+                )
+              })()}
+            </div>
+          </div>
+
+          <button
+            className='zone-summary-button'
+            onClick={() => {
+              const selectedZone = farmZones.find(
+                zone => zone.zone === mapSelectedZone
+              )
+
+              if (selectedZone) {
+                onAskAI(selectedZone)
+              }
+            }}
+          >
+            🤖 Ask AI About {mapSelectedZone}
+          </button>
+        </section>
+      )}
+
       <RiskAnalytics onRiskSelect={onRiskSelect} onZoneSelect={onZoneSelect} />
 
       <AIInsight />
