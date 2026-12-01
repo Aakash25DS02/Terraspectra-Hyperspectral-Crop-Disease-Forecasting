@@ -13,8 +13,11 @@ MODELS = {
     "Standardized 3D-CNN":
         "cnn3d_wheat_standardized_best_report.txt",
 
-    "Hybrid CNN-ViT":
+    "Original Hybrid CNN-ViT":
         "hybrid_wheat_20epochs_best_report.txt",
+
+    "Optimized Hybrid CNN-ViT":
+        "hybrid_wheat_optimized_20epochs_best_report.txt",
 }
 
 

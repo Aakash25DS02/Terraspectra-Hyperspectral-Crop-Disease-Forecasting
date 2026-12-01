@@ -1,5 +1,6 @@
 import argparse
 import csv
+import math
 import random
 import sys
 import time
@@ -107,7 +108,40 @@ def main():
         default="smoke",
     )
 
+    parser.add_argument(
+        "--optimizer",
+        choices=["adam", "adamw"],
+        default="adam",
+    )
+
+    parser.add_argument(
+        "--scheduler",
+        choices=["none", "cosine"],
+        default="none",
+    )
+
+    parser.add_argument(
+        "--weight-decay",
+        type=float,
+        default=0.0,
+    )
+
+    parser.add_argument(
+        "--min-lr-ratio",
+        type=float,
+        default=0.1,
+    )
+
     args = parser.parse_args()
+
+    if (
+        not math.isfinite(args.weight_decay)
+        or args.weight_decay < 0
+    ):
+        parser.error("Weight decay must be finite and non-negative.")
+
+    if not 0.0 <= args.min_lr_ratio <= 1.0:
+        parser.error("Minimum LR ratio must be between 0 and 1.")
 
     if args.epochs <= 0:
         parser.error("Epochs must be positive.")
@@ -248,7 +282,13 @@ def main():
         + list(model.classifier.parameters())
     )
 
-    optimizer = torch.optim.Adam([
+    optimizer_class = (
+        torch.optim.AdamW
+        if args.optimizer == "adamw"
+        else torch.optim.Adam
+    )
+
+    optimizer = optimizer_class([
         {
             "params": model.cnn.parameters(),
             "lr": CNN_LR,
@@ -257,7 +297,26 @@ def main():
             "params": new_parameters,
             "lr": NEW_LAYERS_LR,
         },
-    ])
+    ], weight_decay=args.weight_decay)
+
+    scheduler = None
+
+    if args.scheduler == "cosine":
+
+        def cosine_factor(epoch):
+
+            return (
+                args.min_lr_ratio
+                + (1.0 - args.min_lr_ratio)
+                * (1.0 + math.cos(
+                    math.pi * epoch / args.epochs
+                )) / 2.0
+            )
+
+        scheduler = torch.optim.lr_scheduler.LambdaLR(
+            optimizer,
+            lr_lambda=cosine_factor,
+        )
 
     checkpoint_dir = ROOT / "checkpoints/real"
     report_dir = ROOT / "reports/real"
@@ -308,7 +367,10 @@ def main():
     print("CNN learning rate:", CNN_LR)
     print("New layers learning rate:", NEW_LAYERS_LR)
     print("Normalization: per_band")
-    print("Optimizer: Adam")
+    print("Optimizer:", args.optimizer)
+    print("Scheduler:", args.scheduler)
+    print("Weight decay:", args.weight_decay)
+    print("Minimum LR ratio:", args.min_lr_ratio)
     print("Loss: CrossEntropyLoss")
 
     training_start = time.perf_counter()
@@ -327,11 +389,17 @@ def main():
             "val_loss",
             "val_accuracy",
             "epoch_seconds",
+            "cnn_lr",
+            "new_layers_lr",
         ])
 
         for epoch in range(1, args.epochs + 1):
 
             epoch_start = time.perf_counter()
+
+            current_cnn_lr = optimizer.param_groups[0]["lr"]
+
+            current_new_layers_lr = optimizer.param_groups[1]["lr"]
 
             train_loss, train_accuracy = run_epoch(
                 model,
@@ -358,6 +426,8 @@ def main():
                 f"Train Acc: {train_accuracy:.4f} | "
                 f"Val Loss: {val_loss:.4f} | "
                 f"Val Acc: {val_accuracy:.4f} | "
+                f"CNN LR: {current_cnn_lr:.8f} | "
+                f"New LR: {current_new_layers_lr:.8f} | "
                 f"Time: {elapsed:.1f}s",
                 flush=True,
             )
@@ -369,6 +439,8 @@ def main():
                 val_loss,
                 val_accuracy,
                 elapsed,
+                current_cnn_lr,
+                current_new_layers_lr,
             ])
 
             history_file.flush()
@@ -399,7 +471,13 @@ def main():
                     "val_loss": val_loss,
                     "seed": SEED,
                     "batch_size": BATCH_SIZE,
+                    "optimizer": args.optimizer,
+                    "scheduler": args.scheduler,
+                    "weight_decay": args.weight_decay,
+                    "min_lr_ratio": args.min_lr_ratio,
                     "cnn_lr": CNN_LR,
+                    "current_cnn_lr": current_cnn_lr,
+                    "current_new_layers_lr": current_new_layers_lr,
                     "new_layers_lr": NEW_LAYERS_LR,
                     "pretrained_checkpoint": pretrained_path.name,
                 }, checkpoint_path)
@@ -409,6 +487,9 @@ def main():
                     checkpoint_path.name,
                     flush=True,
                 )
+
+            if scheduler is not None:
+                scheduler.step()
 
     total_minutes = (
         time.perf_counter() - training_start
