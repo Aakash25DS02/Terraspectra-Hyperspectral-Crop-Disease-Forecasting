@@ -5,11 +5,28 @@ export default function AIAssistant ({ selectedZone }) {
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleAskAI = () => {
-    if (!question.trim()) {
+  const quickQuestions = selectedZone
+    ? [
+        `What is the risk level of ${selectedZone.zone}?`,
+        `Why is ${selectedZone.zone} at risk?`,
+        `What should I monitor in ${selectedZone.zone}?`,
+        `Explain the AI confidence for ${selectedZone.zone}`
+      ]
+    : [
+        'Which zone has the highest disease risk?',
+        'What does the risk score mean?',
+        'How does hyperspectral analysis detect disease?',
+        'How should I monitor high-risk zones?'
+      ]
+
+  const handleAskAI = questionText => {
+    const currentQuestion = questionText || question
+
+    if (!currentQuestion.trim()) {
       return
     }
 
+    setQuestion(currentQuestion)
     setLoading(true)
     setAnswer('')
 
@@ -23,13 +40,15 @@ Risk Level: ${selectedZone.risk.toUpperCase()}
 Disease Risk: ${selectedZone.disease}
 Status: ${selectedZone.status}
 
-Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
-            selectedZone.risk
-          } disease-risk level. The zone should be monitored according to the current risk assessment.`
+Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${selectedZone.risk} disease-risk level. The zone should be monitored according to the current risk assessment.`
         )
       } else {
         setAnswer(
-          `Based on the available TerraSpectra data, I can help you understand crop health, disease risk, and hyperspectral analysis.`
+          `Based on the available TerraSpectra data, I can help you understand crop health, disease risk, and hyperspectral analysis.
+
+Your question: ${currentQuestion}
+
+I can provide insights about farm risk levels, disease monitoring, and hyperspectral crop analysis.`
         )
       }
 
@@ -45,6 +64,7 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
 
   return (
     <main className='page-content ai-page'>
+
       <div className='page-heading'>
         <div>
           <span className='page-label'>TERRASPECTRA AI</span>
@@ -59,6 +79,7 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
       </div>
 
       <section className='ai-chat-container'>
+
         <div className='ai-welcome'>
           <div className='ai-large-icon'>🤖</div>
 
@@ -80,8 +101,31 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
           </div>
         )}
 
+        <div className='quick-question-section'>
+
+          <span>QUICK QUESTIONS</span>
+
+          <div className='quick-question-list'>
+
+            {quickQuestions.map(questionItem => (
+              <button
+                key={questionItem}
+                type='button'
+                className='quick-question-button'
+                onClick={() => handleAskAI(questionItem)}
+                disabled={loading}
+              >
+                {questionItem}
+              </button>
+            ))}
+
+          </div>
+
+        </div>
+
         {answer && (
           <div className='ai-response'>
+
             <div className='ai-response-icon'>🤖</div>
 
             <div>
@@ -89,10 +133,12 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
 
               <p>{answer}</p>
             </div>
+
           </div>
         )}
 
         <div className='ai-input-area'>
+
           <input
             type='text'
             value={question}
@@ -105,11 +151,18 @@ Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${
             }
           />
 
-          <button type='button' onClick={handleAskAI} disabled={loading}>
+          <button
+            type='button'
+            onClick={() => handleAskAI()}
+            disabled={loading}
+          >
             {loading ? 'Analyzing...' : 'Ask AI →'}
           </button>
+
         </div>
+
       </section>
+
     </main>
   )
 }

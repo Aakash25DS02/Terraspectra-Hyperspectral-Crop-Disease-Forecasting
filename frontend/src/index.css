@@ -1717,3 +1717,56 @@ button {
     width: 100%;
   }
 }
+
+/* ================================
+   DAY 15 - AI QUICK QUESTIONS
+================================ */
+
+.quick-question-section {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.quick-question-section > span {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #6b7280;
+}
+
+.quick-question-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quick-question-button {
+  padding: 12px 14px;
+  border: 1px solid rgba(80, 120, 90, 0.2);
+  border-radius: 9px;
+  background: #f7faf7;
+  color: #31543d;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.quick-question-button:hover:not(:disabled) {
+  background: #eef5ef;
+  border-color: rgba(80, 120, 90, 0.4);
+  transform: translateY(-1px);
+}
+
+.quick-question-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .quick-question-list {
+    grid-template-columns: 1fr;
+  }
+}
