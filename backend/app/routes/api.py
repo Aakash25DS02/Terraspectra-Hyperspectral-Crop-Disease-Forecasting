@@ -184,3 +184,34 @@ def dataset_class_analysis():
         },
         "class_distribution": distribution,
     }
+
+
+@router.get("/api/v1/dataset/quality-report")
+def dataset_quality_report():
+    """Return a summary of dataset numerical quality."""
+
+    validation = validate_dataset()
+    checks = validation.get("checks", {})
+
+    passed_checks = sum(
+        1 for result in checks.values() if result
+    )
+
+    failed_checks = sum(
+        1 for result in checks.values() if not result
+    )
+
+    return {
+        "status": validation["status"],
+        "dataset_valid": validation["valid"],
+        "total_checks": len(checks),
+        "passed_checks": passed_checks,
+        "failed_checks": failed_checks,
+        "image_quality": validation["details"].get(
+            "image_quality", {}
+        ),
+        "wavelength_quality": validation["details"].get(
+            "wavelength_quality", {}
+        ),
+        "errors": validation["errors"],
+    }
