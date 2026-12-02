@@ -30,3 +30,22 @@ export async function getFarmPreview () {
 
   return response.json()
 }
+
+export async function askAI (question, zone = null) {
+  const response = await fetch(`${API_BASE_URL}/ai/ask`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      question,
+      zone
+    })
+  })
+
+  if (!response.ok) {
+    throw new Error('AI request failed')
+  }
+
+  return response.json()
+}
