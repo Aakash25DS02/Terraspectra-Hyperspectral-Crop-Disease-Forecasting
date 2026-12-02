@@ -18,6 +18,10 @@ from ml.dataset.real_data_loader import (
     RealHyperspectralDataset,
 )
 
+from ml.dataset.hyperspectral_augmentation import (
+    HyperspectralSpatialAugmentation,
+)
+
 from ml.hybrid_cnn_vit import (
     HyperspectralHybridCNNViT,
 )
@@ -132,7 +136,27 @@ def main():
         default=0.1,
     )
 
+    parser.add_argument(
+        "--augmentation",
+        action="store_true",
+        help="Enable training-only spatial augmentation",
+    )
+
+    parser.add_argument(
+        "--label-smoothing",
+        type=float,
+        default=0.0,
+    )
+
     args = parser.parse_args()
+
+    if (
+        not math.isfinite(args.label_smoothing)
+        or not 0.0 <= args.label_smoothing < 1.0
+    ):
+        parser.error(
+            "Label smoothing must be between 0 and 1."
+        )
 
     if (
         not math.isfinite(args.weight_decay)
@@ -211,10 +235,21 @@ def main():
     assert np.isfinite(band_std).all()
     assert (band_std > 0).all()
 
+    augmentation = None
+
+    if args.augmentation:
+
+        augmentation = HyperspectralSpatialAugmentation(
+            horizontal_flip_probability=0.5,
+            vertical_flip_probability=0.5,
+            rotation_probability=0.5,
+        )
+
     train_dataset = RealHyperspectralDataset(
         train_manifest,
         normalization="per_band",
         stats_path=stats_path,
+        transform=augmentation,
     )
 
     val_dataset = RealHyperspectralDataset(
@@ -274,7 +309,11 @@ def main():
 
     model = model.to(device)
 
-    criterion = nn.CrossEntropyLoss()
+    train_criterion = nn.CrossEntropyLoss(
+        label_smoothing=args.label_smoothing,
+    )
+
+    val_criterion = nn.CrossEntropyLoss()
 
     new_parameters = (
         list(model.token_embedding.parameters())
@@ -371,7 +410,11 @@ def main():
     print("Scheduler:", args.scheduler)
     print("Weight decay:", args.weight_decay)
     print("Minimum LR ratio:", args.min_lr_ratio)
-    print("Loss: CrossEntropyLoss")
+    print("Training augmentation:", args.augmentation)
+    print("Validation augmentation:", False)
+    print("Label smoothing:", args.label_smoothing)
+    print("Training loss: CrossEntropyLoss")
+    print("Validation loss: CrossEntropyLoss (unsmoothed)")
 
     training_start = time.perf_counter()
 
@@ -404,7 +447,7 @@ def main():
             train_loss, train_accuracy = run_epoch(
                 model,
                 train_loader,
-                criterion,
+                train_criterion,
                 device,
                 optimizer,
             )
@@ -412,7 +455,7 @@ def main():
             val_loss, val_accuracy = run_epoch(
                 model,
                 val_loader,
-                criterion,
+                val_criterion,
                 device,
             )
 
@@ -471,6 +514,13 @@ def main():
                     "val_loss": val_loss,
                     "seed": SEED,
                     "batch_size": BATCH_SIZE,
+                    "augmentation": args.augmentation,
+                    "augmentation_config": {
+                        "horizontal_flip_probability": 0.5,
+                        "vertical_flip_probability": 0.5,
+                        "rotation_probability": 0.5,
+                    } if args.augmentation else None,
+                    "label_smoothing": args.label_smoothing,
                     "optimizer": args.optimizer,
                     "scheduler": args.scheduler,
                     "weight_decay": args.weight_decay,

@@ -18,6 +18,9 @@ MODELS = {
 
     "Optimized Hybrid CNN-ViT":
         "hybrid_wheat_optimized_20epochs_best_report.txt",
+
+    "Regularized Hybrid CNN-ViT":
+        "hybrid_wheat_regularized_20epochs_best_report.txt",
 }
 
 

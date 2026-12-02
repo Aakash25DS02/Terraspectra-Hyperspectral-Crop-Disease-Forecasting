@@ -13,9 +13,14 @@ class RealHyperspectralDataset(Dataset):
         self,
         manifest_path,
         normalization="fixed",
-        stats_path=None
+        stats_path=None,
+        transform=None
     ):
         self.manifest_path = Path(manifest_path)
+        self.transform = transform
+
+        if transform is not None and not callable(transform):
+            raise TypeError("Transform must be callable")
 
         with self.manifest_path.open(newline="") as f:
             self.rows = list(csv.DictReader(f))
@@ -101,6 +106,9 @@ class RealHyperspectralDataset(Dataset):
             np.ascontiguousarray(image)
         ).unsqueeze(0)
         label = torch.tensor(int(row["class_id"]), dtype=torch.long)
+
+        if self.transform is not None:
+            image = self.transform(image)
 
         return image, label
 
