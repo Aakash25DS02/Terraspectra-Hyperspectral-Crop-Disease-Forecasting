@@ -334,5 +334,62 @@ class TestDatasetNumericalQuality(unittest.TestCase):
         )
 
 
+class TestDatasetQualityReportAPI(unittest.TestCase):
+
+    @patch("backend.app.routes.api.validate_dataset")
+    def test_quality_report_with_valid_dataset(self, mock_validate):
+        mock_validate.return_value = {
+            "status": "valid",
+            "valid": True,
+            "checks": {
+                "check_one": True,
+                "check_two": True,
+            },
+            "details": {
+                "image_quality": {"nan_count": 0},
+                "wavelength_quality": {
+                    "strictly_increasing": True
+                },
+            },
+            "errors": [],
+        }
+
+        response = client.get("/api/v1/dataset/quality-report")
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertTrue(data["dataset_valid"])
+        self.assertEqual(data["passed_checks"], 2)
+        self.assertEqual(data["failed_checks"], 0)
+
+    @patch("backend.app.routes.api.validate_dataset")
+    def test_quality_report_with_invalid_dataset(self, mock_validate):
+        mock_validate.return_value = {
+            "status": "invalid",
+            "valid": False,
+            "checks": {
+                "check_one": True,
+                "check_two": False,
+            },
+            "details": {
+                "image_quality": {},
+                "wavelength_quality": {},
+            },
+            "errors": ["Invalid image values"],
+        }
+
+        response = client.get("/api/v1/dataset/quality-report")
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertFalse(data["dataset_valid"])
+        self.assertEqual(data["passed_checks"], 1)
+        self.assertEqual(data["failed_checks"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
