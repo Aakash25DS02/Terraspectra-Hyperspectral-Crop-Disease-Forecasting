@@ -1,5 +1,5 @@
 import { useState } from 'react'
-
+import { askAI } from '../services/api'
 export default function AIAssistant ({ selectedZone }) {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
@@ -19,7 +19,7 @@ export default function AIAssistant ({ selectedZone }) {
         'How should I monitor high-risk zones?'
       ]
 
-  const handleAskAI = questionText => {
+    const handleAskAI = async questionText => {
     const currentQuestion = questionText || question
 
     if (!currentQuestion.trim()) {
@@ -30,30 +30,20 @@ export default function AIAssistant ({ selectedZone }) {
     setLoading(true)
     setAnswer('')
 
-    setTimeout(() => {
-      if (selectedZone) {
-        setAnswer(
-          `You are asking about ${selectedZone.zone}.
+    try {
+      const response = await askAI(currentQuestion, selectedZone)
 
-Risk Score: ${selectedZone.score}%
-Risk Level: ${selectedZone.risk.toUpperCase()}
-Disease Risk: ${selectedZone.disease}
-Status: ${selectedZone.status}
-
-Based on the current TerraSpectra analysis, ${selectedZone.zone} has a ${selectedZone.risk} disease-risk level. The zone should be monitored according to the current risk assessment.`
-        )
-      } else {
-        setAnswer(
-          `Based on the available TerraSpectra data, I can help you understand crop health, disease risk, and hyperspectral analysis.
-
-Your question: ${currentQuestion}
-
-I can provide insights about farm risk levels, disease monitoring, and hyperspectral crop analysis.`
-        )
-      }
-
+      setAnswer(
+        response.answer ||
+        'The AI service returned a response without an answer.'
+      )
+    } catch (error) {
+      setAnswer(
+        'AI service is currently unavailable. Please try again later.'
+      )
+    } finally {
       setLoading(false)
-    }, 800)
+    }
   }
 
   const handleKeyDown = event => {
