@@ -32,6 +32,20 @@ export async function getFarmPreview () {
 }
 
 export async function askAI (question, zone = null) {
+  const zoneContext = zone
+    ? {
+        zone: zone.zone,
+        riskScore: zone.score,
+        riskLevel: zone.risk,
+        diseaseRisk: zone.disease,
+        status: zone.status,
+        crop: zone.crop,
+        confidence: zone.confidence,
+        area: zone.area,
+        timestamp: zone.timestamp
+      }
+    : null
+
   const response = await fetch(`${API_BASE_URL}/ai/ask`, {
     method: 'POST',
     headers: {
@@ -39,7 +53,7 @@ export async function askAI (question, zone = null) {
     },
     body: JSON.stringify({
       question,
-      zone
+      zone: zoneContext
     })
   })
 
