@@ -33,6 +33,14 @@ export default function Sidebar ({ activePage, setActivePage }) {
           <span>🤖</span>
           <span>AI Assistant</span>
         </button>
+
+        <button
+          className={`nav-item ${activePage === 'system' ? 'active' : ''}`}
+          onClick={() => setActivePage('system')}
+        >
+          <span>⚙️</span>
+          <span>System Status</span>
+        </button>
       </nav>
 
       <div className='sidebar-bottom'>

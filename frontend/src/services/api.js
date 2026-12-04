@@ -12,7 +12,7 @@ export async function checkBackendHealth () {
 }
 
 export async function getFarmSummary () {
-  const response = await fetch(`${API_BASE_URL}/data/summary`)
+  const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/summary`)
 
   if (!response.ok) {
     throw new Error('Failed to fetch farm summary')
@@ -22,7 +22,7 @@ export async function getFarmSummary () {
 }
 
 export async function getFarmPreview () {
-  const response = await fetch(`${API_BASE_URL}/data/preview`)
+  const response = await fetch(`${API_BASE_URL}/api/v1/dataset/info`)
 
   if (!response.ok) {
     throw new Error('Failed to fetch farm data')
@@ -62,4 +62,30 @@ export async function askAI (question, zone = null) {
   }
 
   return response.json()
+}
+
+async function fetchApiData (endpoint) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`)
+
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status})`)
+  }
+
+  return response.json()
+}
+
+export async function getSystemReadiness () {
+  return fetchApiData('/api/v1/system/readiness')
+}
+
+export async function getModelStatus () {
+  return fetchApiData('/api/v1/model/status')
+}
+
+export async function getDatasetValidation () {
+  return fetchApiData('/api/v1/dataset/validate')
+}
+
+export async function getDatasetInfo () {
+  return fetchApiData('/api/v1/dataset/info')
 }

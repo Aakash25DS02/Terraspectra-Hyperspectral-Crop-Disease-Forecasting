@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import RiskAnalysis from './pages/RiskAnalysis'
 import HistoricalAnalysis from './pages/HistoricalAnalysis'
 import AIAssistant from './pages/AIAssistant'
+import SystemStatus from './pages/SystemStatus'
 
 function App () {
   const [activePage, setActivePage] = useState('dashboard')
@@ -72,6 +73,8 @@ function App () {
         {activePage === 'history' && <HistoricalAnalysis />}
 
         {activePage === 'ai' && <AIAssistant selectedZone={selectedZone} />}
+
+        {activePage === 'system' && <SystemStatus />}
       </div>
     </div>
   )
