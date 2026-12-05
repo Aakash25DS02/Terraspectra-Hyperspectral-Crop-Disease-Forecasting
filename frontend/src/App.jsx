@@ -6,6 +6,7 @@ import RiskAnalysis from './pages/RiskAnalysis'
 import HistoricalAnalysis from './pages/HistoricalAnalysis'
 import AIAssistant from './pages/AIAssistant'
 import SystemStatus from './pages/SystemStatus'
+import ModelComparison from './pages/ModelComparison'
 
 function App () {
   const [activePage, setActivePage] = useState('dashboard')
@@ -75,6 +76,8 @@ function App () {
         {activePage === 'ai' && <AIAssistant selectedZone={selectedZone} />}
 
         {activePage === 'system' && <SystemStatus />}
+
+        {activePage === 'models' && <ModelComparison />}
       </div>
     </div>
   )
