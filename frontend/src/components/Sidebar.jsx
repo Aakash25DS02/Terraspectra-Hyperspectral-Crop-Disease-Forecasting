@@ -49,6 +49,14 @@ export default function Sidebar ({ activePage, setActivePage }) {
           <span>🧠</span>
           <span>Model Comparison</span>
         </button>
+
+        <button
+          className={`nav-item ${activePage === 'analytics' ? 'active' : ''}`}
+          onClick={() => setActivePage('analytics')}
+        >
+          <span>📊</span>
+          <span>Performance Analytics</span>
+        </button>
       </nav>
 
       <div className='sidebar-bottom'>

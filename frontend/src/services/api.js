@@ -89,3 +89,16 @@ export async function getDatasetValidation () {
 export async function getDatasetInfo () {
   return fetchApiData('/api/v1/dataset/info')
 }
+
+
+export async function getDatasetStatistics () {
+  return fetchApiData('/api/v1/dataset/statistics')
+}
+
+export async function getDatasetClassAnalysis () {
+  return fetchApiData('/api/v1/dataset/class-analysis')
+}
+
+export async function getDatasetQualityReport () {
+  return fetchApiData('/api/v1/dataset/quality-report')
+}
