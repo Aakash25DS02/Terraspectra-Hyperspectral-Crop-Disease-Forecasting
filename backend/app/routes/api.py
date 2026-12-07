@@ -5,7 +5,7 @@ from ml.preprocessing.dataset_loader import get_dataset_info
 
 from backend.app.services.model_service import get_model_status
 from backend.app.services.dataset_validation_service import validate_dataset
-
+from backend.app.services.prediction_service import get_prediction_status
 
 router = APIRouter()
 
@@ -215,3 +215,8 @@ def dataset_quality_report():
         ),
         "errors": validation["errors"],
     }
+@router.get("/api/v1/prediction/status")
+def prediction_status():
+    """Check whether ML prediction is configured."""
+
+    return get_prediction_status()

@@ -157,6 +157,21 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertFalse(data["ml_inference_configured"])
         self.assertIn("model_checkpoints_available", data)
 
+    def test_prediction_status(self):
+        response = client.get("/api/v1/prediction/status")
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "not_configured")
+        self.assertFalse(data["prediction_available"])
+        self.assertIn("3d_cnn", data["supported_models"])
+        self.assertIn(
+            "vision_transformer",
+            data["supported_models"],
+        )
+
 
 class TestModelService(unittest.TestCase):
 
