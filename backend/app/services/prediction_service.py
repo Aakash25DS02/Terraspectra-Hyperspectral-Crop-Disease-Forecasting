@@ -1,21 +1,106 @@
+import logging
+import os
+from pathlib import Path
+from threading import Lock
+
+from ml.inference.inference_service import InferenceService
+from ml.inference.model_loader import DEFAULT_CHECKPOINT
+
+
+logger = logging.getLogger(__name__)
+
+MODEL_NAME = "hybrid_cnn_vit"
+
+_service = None
+_service_lock = Lock()
+_prediction_lock = Lock()
+
+
+def get_checkpoint_path():
+    return Path(
+        os.environ.get(
+            "TERRASPECTRA_CHECKPOINT",
+            str(DEFAULT_CHECKPOINT)
+        )
+    ).expanduser().resolve()
+
+
+def get_inference_service():
+    global _service
+
+    with _service_lock:
+        if _service is None:
+            checkpoint_path = get_checkpoint_path()
+
+            if not checkpoint_path.is_file():
+                raise FileNotFoundError(
+                    "Trained model checkpoint is unavailable"
+                )
+
+            _service = InferenceService(
+                checkpoint_path=checkpoint_path
+            )
+
+            logger.info(
+                "TerraSpectra inference model loaded"
+            )
+
+        return _service
+
 
 def get_prediction_status():
-    """
-    Report whether crop disease prediction is configured.
+    try:
+        service = get_inference_service()
 
-    Actual model inference will be implemented after
-    receiving the trained models and preprocessing details.
-    """
+    except FileNotFoundError:
+        return {
+            "status": "checkpoint_missing",
+            "prediction_available": False,
+            "supported_models": [MODEL_NAME],
+            "message": "Trained checkpoint is unavailable."
+        }
+
+    except Exception:
+        logger.exception("Model initialization failed")
+
+        return {
+            "status": "model_load_failed",
+            "prediction_available": False,
+            "supported_models": [MODEL_NAME],
+            "message": "Unable to initialize trained model."
+        }
+
+    predictor = service.predictor
+    checkpoint = predictor.checkpoint
 
     return {
-        "status": "not_configured",
-        "prediction_available": False,
-        "supported_models": [
-            "3d_cnn",
-            "vision_transformer",
-        ],
-        "message": (
-            "Prediction service is prepared. "
-            "Actual ML model integration is pending."
+        "status": "ready",
+        "prediction_available": True,
+        "supported_models": [MODEL_NAME],
+        "model": MODEL_NAME,
+        "crop": "Wheat",
+        "checkpoint": predictor.checkpoint_path.name,
+        "device": str(predictor.device),
+        "classes": list(predictor.class_names),
+        "validation_accuracy": float(
+            checkpoint["val_accuracy"]
         ),
+        "input_specification": {
+            "format": "TIFF",
+            "height": int(checkpoint["patch_size"]),
+            "width": int(checkpoint["patch_size"]),
+            "spectral_bands": int(
+                checkpoint["num_bands"]
+            ),
+            "normalization": checkpoint["normalization"]
+        },
+        "confidence_calibrated": False,
+        "message": "Trained prediction model is ready."
     }
+
+
+def predict_image(image_path):
+    service = get_inference_service()
+
+    with _prediction_lock:
+        return service.predict(image_path)
