@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -23,33 +24,46 @@ export default function PerformanceAnalytics () {
   const [modelStatus, setModelStatus] = useState(null)
   const [readiness, setReadiness] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
-  const loadAnalytics = useCallback(async () => {
-    setLoading(true)
-    setError('')
-
-    const results = await Promise.allSettled([
-      getDatasetStatistics(),
-      getDatasetClassAnalysis(),
-      getDatasetQualityReport(),
-      getModelStatus(),
-      getSystemReadiness()
-    ])
-
-    setStatistics(results[0].status === 'fulfilled' ? results[0].value : null)
-    setClassAnalysis(
-      results[1].status === 'fulfilled' ? results[1].value : null
-    )
-    setQuality(results[2].status === 'fulfilled' ? results[2].value : null)
-    setModelStatus(results[3].status === 'fulfilled' ? results[3].value : null)
-    setReadiness(results[4].status === 'fulfilled' ? results[4].value : null)
-
-    if (results.every(result => result.status === 'rejected')) {
-      setError('Unable to load analytics. Check the backend connection.')
+  const loadAnalytics = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true)
+    } else {
+      setLoading(true)
     }
 
-    setLoading(false)
+    setError('')
+
+    try {
+      const results = await Promise.allSettled([
+        getDatasetStatistics(),
+        getDatasetClassAnalysis(),
+        getDatasetQualityReport(),
+        getModelStatus(),
+        getSystemReadiness()
+      ])
+
+      setStatistics(results[0].status === 'fulfilled' ? results[0].value : null)
+      setClassAnalysis(
+        results[1].status === 'fulfilled' ? results[1].value : null
+      )
+      setQuality(results[2].status === 'fulfilled' ? results[2].value : null)
+      setModelStatus(
+        results[3].status === 'fulfilled' ? results[3].value : null
+      )
+      setReadiness(results[4].status === 'fulfilled' ? results[4].value : null)
+
+      if (results.every(result => result.status === 'rejected')) {
+        setError('Unable to load analytics. Check the backend connection.')
+      }
+    } catch {
+      setError('Unable to load analytics. Check the backend connection.')
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -82,7 +96,9 @@ export default function PerformanceAnalytics () {
           <p>Dataset insights and model evaluation readiness</p>
         </div>
 
-        <button onClick={loadAnalytics}>↻ Refresh</button>
+        <button onClick={() => loadAnalytics(true)} disabled={refreshing}>
+          {refreshing ? 'Refreshing...' : '↻ Refresh'}
+        </button>
       </div>
 
       {error && <p className='analytics-error'>{error}</p>}
@@ -198,9 +214,15 @@ export default function PerformanceAnalytics () {
                   <Bar
                     dataKey='checks'
                     name='Validation Checks'
-                    fill='#4f8f63'
                     radius={[6, 6, 0, 0]}
-                  />
+                  >
+                    {qualityChartData.map((entry, index) => (
+                      <Cell
+                        key={`quality-${index}`}
+                        fill={entry.name === 'Passed' ? '#4f8f63' : '#dc4a4a'}
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
