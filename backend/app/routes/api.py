@@ -6,6 +6,7 @@ from ml.preprocessing.dataset_loader import get_dataset_info
 from backend.app.services.model_service import get_model_status
 from backend.app.services.dataset_validation_service import validate_dataset
 from backend.app.services.prediction_service import get_prediction_status
+from backend.app.schemas.prediction_schema import PredictionRequest
 
 router = APIRouter()
 
@@ -215,8 +216,32 @@ def dataset_quality_report():
         ),
         "errors": validation["errors"],
     }
+
+
 @router.get("/api/v1/prediction/status")
 def prediction_status():
     """Check whether ML prediction is configured."""
 
     return get_prediction_status()
+
+
+@router.post("/api/v1/prediction/validate")
+def validate_prediction_request(request: PredictionRequest):
+    """
+    Validate prediction request details.
+
+    This endpoint validates request structure only.
+    It does not perform ML inference.
+    """
+
+    return {
+        "status": "valid",
+        "request_valid": True,
+        "model_name": request.model_name,
+        "sample_id": request.sample_id,
+        "dataset_reference": request.dataset_reference,
+        "message": (
+            "Prediction request structure validated successfully. "
+            "Actual ML inference is pending."
+        ),
+    }
