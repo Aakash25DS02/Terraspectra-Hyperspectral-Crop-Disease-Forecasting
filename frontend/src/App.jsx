@@ -8,6 +8,7 @@ import AIAssistant from './pages/AIAssistant'
 import SystemStatus from './pages/SystemStatus'
 import ModelComparison from './pages/ModelComparison'
 import PerformanceAnalytics from './pages/PerformanceAnalytics'
+import OperationsCenter from './pages/OperationsCenter'
 
 function App () {
   const [activePage, setActivePage] = useState('dashboard')
@@ -81,6 +82,8 @@ function App () {
         {activePage === 'models' && <ModelComparison />}
 
         {activePage === 'analytics' && <PerformanceAnalytics />}
+
+        {activePage === 'operations' && <OperationsCenter />}
       </div>
     </div>
   )

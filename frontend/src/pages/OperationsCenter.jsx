@@ -1,0 +1,479 @@
+
+import { useMemo, useState } from 'react'
+import './OperationsCenter.css'
+
+const initialAlerts = [
+  {
+    id: 'ALT-001',
+    zone: 'Zone C',
+    crop: 'Maize',
+    severity: 'Critical',
+    score: 87,
+    issue: 'High crop disease risk detected',
+    description: 'The demonstration risk score indicates a high-risk condition. Field inspection is recommended.',
+    date: '2026-12-09',
+    status: 'Open'
+  },
+  {
+    id: 'ALT-002',
+    zone: 'Zone B',
+    crop: 'Maize',
+    severity: 'Moderate',
+    score: 52,
+    issue: 'Moderate vegetation stress',
+    description: 'Monitor this zone for changes in crop health and possible stress progression.',
+    date: '2026-12-09',
+    status: 'Open'
+  },
+  {
+    id: 'ALT-003',
+    zone: 'Zone A',
+    crop: 'Maize',
+    severity: 'Low',
+    score: 18,
+    issue: 'Routine crop monitoring',
+    description: 'The demonstration risk score is low. Continue routine monitoring.',
+    date: '2026-12-08',
+    status: 'Resolved'
+  },
+  {
+    id: 'ALT-004',
+    zone: 'Zone D',
+    crop: 'Maize',
+    severity: 'Low',
+    score: 22,
+    issue: 'Routine crop monitoring',
+    description: 'No immediate high-risk condition is indicated by the demonstration score.',
+    date: '2026-12-08',
+    status: 'Open'
+  }
+]
+
+const initialTasks = [
+  {
+    id: 1,
+    title: 'Inspect Zone C for visible disease symptoms',
+    zone: 'Zone C',
+    priority: 'High',
+    completed: false
+  },
+  {
+    id: 2,
+    title: 'Monitor vegetation condition in Zone B',
+    zone: 'Zone B',
+    priority: 'Medium',
+    completed: false
+  },
+  {
+    id: 3,
+    title: 'Record routine observations in Zone A',
+    zone: 'Zone A',
+    priority: 'Low',
+    completed: true
+  }
+]
+
+export default function OperationsCenter () {
+  const [alerts, setAlerts] = useState(initialAlerts)
+  const [tasks, setTasks] = useState(initialTasks)
+  const [selectedAlert, setSelectedAlert] = useState(initialAlerts[0])
+  const [severityFilter, setSeverityFilter] = useState('All')
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [search, setSearch] = useState('')
+  const [newTask, setNewTask] = useState('')
+  const [taskZone, setTaskZone] = useState('Zone C')
+  const [taskPriority, setTaskPriority] = useState('Medium')
+
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter(alert => {
+      const matchesSeverity =
+        severityFilter === 'All' || alert.severity === severityFilter
+
+      const matchesStatus =
+        statusFilter === 'All' || alert.status === statusFilter
+
+      const query = search.toLowerCase()
+      const matchesSearch =
+        alert.id.toLowerCase().includes(query) ||
+        alert.zone.toLowerCase().includes(query) ||
+        alert.issue.toLowerCase().includes(query)
+
+      return matchesSeverity && matchesStatus && matchesSearch
+    })
+  }, [alerts, severityFilter, statusFilter, search])
+
+  const openAlerts = alerts.filter(alert => alert.status === 'Open')
+  const criticalAlerts = openAlerts.filter(
+    alert => alert.severity === 'Critical'
+  )
+  const completedTasks = tasks.filter(task => task.completed).length
+
+  const updateAlertStatus = (id, status) => {
+    setAlerts(current =>
+      current.map(alert =>
+        alert.id === id ? { ...alert, status } : alert
+      )
+    )
+
+    setSelectedAlert(current =>
+      current?.id === id ? { ...current, status } : current
+    )
+  }
+
+  const addTask = event => {
+    event.preventDefault()
+
+    if (!newTask.trim()) return
+
+    const task = {
+      id: Date.now(),
+      title: newTask.trim(),
+      zone: taskZone,
+      priority: taskPriority,
+      completed: false
+    }
+
+    setTasks(current => [task, ...current])
+    setNewTask('')
+  }
+
+  const toggleTask = id => {
+    setTasks(current =>
+      current.map(task =>
+        task.id === id
+          ? { ...task, completed: !task.completed }
+          : task
+      )
+    )
+  }
+
+  const exportAlerts = () => {
+    const headers = [
+      'Alert ID',
+      'Zone',
+      'Crop',
+      'Severity',
+      'Risk Score',
+      'Issue',
+      'Date',
+      'Status'
+    ]
+
+    const rows = alerts.map(alert => [
+      alert.id,
+      alert.zone,
+      alert.crop,
+      alert.severity,
+      alert.score,
+      alert.issue,
+      alert.date,
+      alert.status
+    ])
+
+    const csv = [headers, ...rows]
+      .map(row =>
+        row.map(value =>
+          `"${String(value).replaceAll('"', '""')}"`
+        ).join(',')
+      )
+      .join('\n')
+
+    const blob = new Blob([csv], {
+      type: 'text/csv;charset=utf-8;'
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'terraspectra-farm-alerts.csv'
+    link.click()
+
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <main className='page-content operations-page'>
+      <div className='ops-header'>
+        <div>
+          <span className='ops-eyebrow'>FARM MANAGEMENT</span>
+          <h1>Farm Operations Center</h1>
+          <p>
+            Monitor risk alerts, investigate farm zones and manage field
+            activities from one workspace.
+          </p>
+        </div>
+
+        <button className='ops-export-btn' onClick={exportAlerts}>
+          ↓ Export Alerts
+        </button>
+      </div>
+
+      <div className='ops-demo-notice'>
+        <span>ⓘ</span>
+        Demonstration data — these alerts are not live AI predictions.
+      </div>
+
+      <section className='ops-stat-grid'>
+        <article className='ops-stat-card'>
+          <div className='ops-stat-icon'>⚠</div>
+          <span>Open Alerts</span>
+          <strong>{openAlerts.length}</strong>
+          <small>Require attention or monitoring</small>
+        </article>
+
+        <article className='ops-stat-card critical'>
+          <div className='ops-stat-icon'>!</div>
+          <span>Critical Alerts</span>
+          <strong>{criticalAlerts.length}</strong>
+          <small>Highest priority alerts</small>
+        </article>
+
+        <article className='ops-stat-card'>
+          <div className='ops-stat-icon'>✓</div>
+          <span>Resolved Alerts</span>
+          <strong>
+            {alerts.filter(alert => alert.status === 'Resolved').length}
+          </strong>
+          <small>Marked as resolved</small>
+        </article>
+
+        <article className='ops-stat-card'>
+          <div className='ops-stat-icon'>☷</div>
+          <span>Completed Tasks</span>
+          <strong>{completedTasks}/{tasks.length}</strong>
+          <small>Farm action checklist</small>
+        </article>
+      </section>
+
+      <section className='ops-section'>
+        <div className='ops-section-heading'>
+          <div>
+            <h2>Risk Alert Management</h2>
+            <p>Search, filter and investigate farm-zone alerts.</p>
+          </div>
+          <span className='ops-count'>{filteredAlerts.length} alerts</span>
+        </div>
+
+        <div className='ops-filter-bar'>
+          <input
+            type='search'
+            placeholder='Search alert, zone or issue...'
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+
+          <select
+            value={severityFilter}
+            onChange={event => setSeverityFilter(event.target.value)}
+          >
+            <option value='All'>All severities</option>
+            <option value='Critical'>Critical</option>
+            <option value='Moderate'>Moderate</option>
+            <option value='Low'>Low</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={event => setStatusFilter(event.target.value)}
+          >
+            <option value='All'>All statuses</option>
+            <option value='Open'>Open</option>
+            <option value='Resolved'>Resolved</option>
+          </select>
+        </div>
+
+        <div className='ops-alert-layout'>
+          <div className='ops-alert-list'>
+            {filteredAlerts.length === 0 ? (
+              <div className='ops-empty'>
+                <span>✓</span>
+                <h3>No matching alerts</h3>
+                <p>Try changing your search or filters.</p>
+              </div>
+            ) : (
+              filteredAlerts.map(alert => (
+                <button
+                  key={alert.id}
+                  className={`ops-alert-item ${
+                    selectedAlert?.id === alert.id ? 'selected' : ''
+                  }`}
+                  onClick={() => setSelectedAlert(alert)}
+                >
+                  <div className='ops-alert-top'>
+                    <span className={`ops-severity ${alert.severity.toLowerCase()}`}>
+                      {alert.severity}
+                    </span>
+                    <span className='ops-alert-id'>{alert.id}</span>
+                  </div>
+
+                  <h3>{alert.issue}</h3>
+
+                  <div className='ops-alert-meta'>
+                    <span>{alert.zone}</span>
+                    <span>Risk score: {alert.score}</span>
+                  </div>
+
+                  <div className='ops-alert-bottom'>
+                    <span className={`ops-status ${alert.status.toLowerCase()}`}>
+                      {alert.status}
+                    </span>
+                    <span>{alert.date}</span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+
+          <div className='ops-investigation'>
+            {selectedAlert ? (
+              <>
+                <div className='ops-investigation-header'>
+                  <div>
+                    <span className='ops-eyebrow'>ALERT INVESTIGATION</span>
+                    <h2>{selectedAlert.id}</h2>
+                  </div>
+                  <span className={`ops-severity ${selectedAlert.severity.toLowerCase()}`}>
+                    {selectedAlert.severity}
+                  </span>
+                </div>
+
+                <h3>{selectedAlert.issue}</h3>
+                <p className='ops-description'>
+                  {selectedAlert.description}
+                </p>
+
+                <div className='ops-detail-grid'>
+                  <div>
+                    <span>Farm zone</span>
+                    <strong>{selectedAlert.zone}</strong>
+                  </div>
+                  <div>
+                    <span>Crop</span>
+                    <strong>{selectedAlert.crop}</strong>
+                  </div>
+                  <div>
+                    <span>Risk score</span>
+                    <strong>{selectedAlert.score}/100</strong>
+                  </div>
+                  <div>
+                    <span>Alert date</span>
+                    <strong>{selectedAlert.date}</strong>
+                  </div>
+                </div>
+
+                <div className='ops-risk-meter'>
+                  <div>
+                    <span>Risk score indicator</span>
+                    <strong>{selectedAlert.score}%</strong>
+                  </div>
+                  <div className='ops-meter-track'>
+                    <div
+                      className={`ops-meter-fill ${selectedAlert.severity.toLowerCase()}`}
+                      style={{ width: `${selectedAlert.score}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className='ops-investigation-note'>
+                  <strong>Recommended field action</strong>
+                  <p>
+                    {selectedAlert.severity === 'Critical'
+                      ? 'Prioritize field inspection and record visible symptoms.'
+                      : selectedAlert.severity === 'Moderate'
+                        ? 'Schedule a follow-up inspection and monitor crop condition.'
+                        : 'Continue routine field observations.'}
+                  </p>
+                </div>
+
+                {selectedAlert.status === 'Open' ? (
+                  <button
+                    className='ops-resolve-btn'
+                    onClick={() => updateAlertStatus(selectedAlert.id, 'Resolved')}
+                  >
+                    ✓ Mark as Resolved
+                  </button>
+                ) : (
+                  <button
+                    className='ops-reopen-btn'
+                    onClick={() => updateAlertStatus(selectedAlert.id, 'Open')}
+                  >
+                    ↻ Reopen Alert
+                  </button>
+                )}
+              </>
+            ) : (
+              <p>Select an alert to investigate.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className='ops-section ops-task-section'>
+        <div className='ops-section-heading'>
+          <div>
+            <h2>Farm Action Management</h2>
+            <p>Create field activities and track their completion.</p>
+          </div>
+          <span className='ops-count'>
+            {completedTasks} of {tasks.length} completed
+          </span>
+        </div>
+
+        <form className='ops-task-form' onSubmit={addTask}>
+          <input
+            type='text'
+            placeholder='Enter a new field activity...'
+            value={newTask}
+            onChange={event => setNewTask(event.target.value)}
+          />
+
+          <select
+            value={taskZone}
+            onChange={event => setTaskZone(event.target.value)}
+          >
+            <option>Zone A</option>
+            <option>Zone B</option>
+            <option>Zone C</option>
+            <option>Zone D</option>
+          </select>
+
+          <select
+            value={taskPriority}
+            onChange={event => setTaskPriority(event.target.value)}
+          >
+            <option>High</option>
+            <option>Medium</option>
+            <option>Low</option>
+          </select>
+
+          <button type='submit'>+ Add Task</button>
+        </form>
+
+        <div className='ops-task-list'>
+          {tasks.map(task => (
+            <label
+              key={task.id}
+              className={`ops-task-item ${task.completed ? 'completed' : ''}`}
+            >
+              <input
+                type='checkbox'
+                checked={task.completed}
+                onChange={() => toggleTask(task.id)}
+              />
+
+              <span className='ops-task-title'>{task.title}</span>
+              <span className='ops-task-zone'>{task.zone}</span>
+              <span className={`ops-priority ${task.priority.toLowerCase()}`}>
+                {task.priority}
+              </span>
+              <span className='ops-task-status'>
+                {task.completed ? 'Completed' : 'Pending'}
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
