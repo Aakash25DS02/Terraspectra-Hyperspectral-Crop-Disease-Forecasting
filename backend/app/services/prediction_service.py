@@ -104,3 +104,22 @@ def predict_image(image_path):
 
     with _prediction_lock:
         return service.predict(image_path)
+
+
+def predict_spatial_image(image_path, output_dir, overlap=16):
+
+    from ml.inference.tiled_inference import TiledInferenceEngine
+    from ml.inference.spatial_inference import predict_raster
+
+    service = get_inference_service()
+
+    with _prediction_lock:
+
+        engine = TiledInferenceEngine(service=service)
+
+        return predict_raster(
+            image_path,
+            output_dir,
+            overlap=overlap,
+            engine=engine
+        )

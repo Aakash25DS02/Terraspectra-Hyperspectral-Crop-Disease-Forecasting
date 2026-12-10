@@ -59,3 +59,10 @@ app.add_middleware(
 app.include_router(router)
 
 app.include_router(prediction_router)
+
+
+from backend.app.routes.spatial_prediction import (
+    router as spatial_prediction_router
+)
+
+app.include_router(spatial_prediction_router)
