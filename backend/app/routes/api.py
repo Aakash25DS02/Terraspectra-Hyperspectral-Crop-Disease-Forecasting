@@ -1,3 +1,5 @@
+import torch
+
 
 from fastapi import APIRouter, HTTPException
 
@@ -43,18 +45,28 @@ def health_check():
 @router.get("/api/v1/dashboard/summary")
 def dashboard_summary():
     dataset = get_dataset_info_safely()
+    prediction = get_prediction_status()
 
     return {
         "project": "TerraSpectra",
         "dataset_status": "available",
-        "model_status": "integration_pending",
+        "dataset_type": "synthetic",
+        "model_status": (
+            "available"
+            if prediction["prediction_available"]
+            else "pending"
+        ),
         "total_samples": dataset["total_samples"],
         "spectral_bands": dataset["spectral_bands"],
         "number_of_classes": len(dataset["classes"]),
         "diseases_detected": 0,
+        "prediction_available": prediction["prediction_available"],
+        "prediction_crop": "Wheat",
+        "prediction_classes": prediction.get("classes", []),
+        "prediction_spectral_bands": 125,
         "message": (
-            "Dataset loaded successfully. "
-            "ML model integration is pending."
+            "Dataset analytics use synthetic data. "
+            + prediction["message"]
         ),
     }
 
@@ -79,13 +91,7 @@ def model_status():
     return {
         **model_information,
         "framework": "PyTorch",
-        "framework_version": "2.15.0",
-        "device": "cpu",
-        "input_specification": "awaiting_final_confirmation",
-        "message": (
-            "Model checkpoint availability checked successfully. "
-            "Trained model loading and inference are not yet configured."
-        ),
+        "framework_version": str(torch.__version__),
     }
 
 
@@ -97,13 +103,13 @@ def system_readiness():
     return {
         "api_ready": True,
         "dataset_ready": dataset.get("valid", False),
+        "dataset_type": "synthetic",
         "model_checkpoints_available": (
-            models.get("status") == "checkpoints_available"
+            models["status"] == "checkpoints_available"
         ),
-        "ml_inference_configured": False,
-        "message": (
-            "Backend is running. ML model integration is pending."
-        ),
+        "ml_inference_configured": models["prediction_available"],
+        "inference_status": models["inference_status"],
+        "message": models["message"],
     }
 
 

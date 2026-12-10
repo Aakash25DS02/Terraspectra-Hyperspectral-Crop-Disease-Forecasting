@@ -138,7 +138,16 @@ class TestTerraSpectraAPI(unittest.TestCase):
     def test_model_status(self):
         response = client.get("/api/v1/model/status")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("models", response.json())
+
+        data = response.json()
+
+        self.assertIn("hybrid_cnn_vit", data["models"])
+        self.assertTrue(data["prediction_available"])
+        self.assertEqual(data["inference_status"], "ready")
+        self.assertEqual(data["framework"], "PyTorch")
+        self.assertEqual(
+            data["input_specification"]["spectral_bands"], 125
+        )
 
     def test_home_endpoint(self):
         response = client.get("/")
@@ -147,75 +156,95 @@ class TestTerraSpectraAPI(unittest.TestCase):
 
     def test_system_readiness(self):
         response = client.get("/api/v1/system/readiness")
-
         self.assertEqual(response.status_code, 200)
 
         data = response.json()
 
         self.assertTrue(data["api_ready"])
         self.assertTrue(data["dataset_ready"])
-        self.assertFalse(data["ml_inference_configured"])
-        self.assertIn("model_checkpoints_available", data)
+        self.assertTrue(data["model_checkpoints_available"])
+        self.assertTrue(data["ml_inference_configured"])
+        self.assertEqual(data["inference_status"], "ready")
+        self.assertEqual(data["dataset_type"], "synthetic")
 
     def test_prediction_status(self):
         response = client.get("/api/v1/prediction/status")
-
         self.assertEqual(response.status_code, 200)
 
         data = response.json()
 
-        self.assertEqual(data["status"], "not_configured")
-        self.assertFalse(data["prediction_available"])
-        self.assertIn("3d_cnn", data["supported_models"])
-        self.assertIn(
-            "vision_transformer",
-            data["supported_models"],
+        self.assertEqual(data["status"], "ready")
+        self.assertTrue(data["prediction_available"])
+        self.assertEqual(
+            data["supported_models"], ["hybrid_cnn_vit"]
         )
-
+        self.assertEqual(
+            data["classes"], ["Healthy", "Rust", "Other"]
+        )
 
 class TestModelService(unittest.TestCase):
 
-    def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.model_directory = Path(self.temp_dir.name)
+    def check_model_status(self, exists, ready, status):
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "hybrid_best.pth"
 
-        self.model_paths = {
-            "3d_cnn": self.model_directory / "cnn3d_best.pth",
-            "vision_transformer": self.model_directory / "vit_best.pth",
-        }
+            if exists:
+                checkpoint.touch()
 
-        self.patcher = patch(
-            "backend.app.services.model_service.MODEL_PATHS",
-            self.model_paths,
+            prediction = {
+                "prediction_available": ready,
+                "status": status,
+                "message": "Test model status",
+            }
+
+            with patch(
+                "backend.app.services.model_service.get_checkpoint_path",
+                return_value=checkpoint
+            ), patch(
+                "backend.app.services.model_service.get_prediction_status",
+                return_value=prediction
+            ):
+                return get_model_status()
+
+    def test_checkpoint_missing(self):
+        result = self.check_model_status(
+            False, False, "checkpoint_missing"
         )
-        self.patcher.start()
-
-    def tearDown(self):
-        self.patcher.stop()
-        self.temp_dir.cleanup()
-
-    def test_both_models_missing(self):
-        result = get_model_status()
-        self.assertEqual(result["status"], "pending")
-
-    def test_only_cnn_model_available(self):
-        self.model_paths["3d_cnn"].touch()
-
-        result = get_model_status()
 
         self.assertEqual(result["status"], "pending")
-        self.assertTrue(result["models"]["3d_cnn"]["available"])
+        self.assertFalse(result["prediction_available"])
         self.assertFalse(
-            result["models"]["vision_transformer"]["available"]
+            result["models"]["hybrid_cnn_vit"]["available"]
         )
 
-    def test_both_models_available(self):
-        self.model_paths["3d_cnn"].touch()
-        self.model_paths["vision_transformer"].touch()
+    def test_checkpoint_exists_but_loading_fails(self):
+        result = self.check_model_status(
+            True, False, "model_load_failed"
+        )
 
-        result = get_model_status()
+        self.assertEqual(
+            result["status"], "checkpoints_available"
+        )
+        self.assertTrue(
+            result["models"]["hybrid_cnn_vit"]["available"]
+        )
+        self.assertFalse(result["prediction_available"])
+        self.assertEqual(
+            result["inference_status"], "model_load_failed"
+        )
 
-        self.assertEqual(result["status"], "checkpoints_available")
+    def test_checkpoint_available_and_model_ready(self):
+        result = self.check_model_status(
+            True, True, "ready"
+        )
+
+        self.assertEqual(
+            result["status"], "checkpoints_available"
+        )
+        self.assertTrue(result["prediction_available"])
+        self.assertTrue(
+            result["models"]["hybrid_cnn_vit"]["inference_ready"]
+        )
 
 
 class TestDatasetValidationService(unittest.TestCase):

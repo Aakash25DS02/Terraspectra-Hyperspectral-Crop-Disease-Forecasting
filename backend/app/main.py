@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.routes.api import router
+from backend.app.routes.prediction import router as prediction_router
 
 app = FastAPI(
     title="TerraSpectra API",
@@ -19,11 +20,27 @@ app = FastAPI(
     - ML model checkpoint status
     - Backend system readiness
 
-    ## Important Note
-    The current dataset is synthetic. Actual ML model inference
-    is pending integration with the trained models.
+    ## ML Prediction
+    - Trained Hybrid CNN-ViT model
+    - Real wheat hyperspectral image classification
+    - TIFF image upload and validation
+    - Disease prediction with class probabilities
+    - Structured prediction and error responses
+
+    ## Important Notes
+    Dataset analytics currently use synthetic data.
+
+    Actual ML inference uses a trained wheat classification model
+    supporting Healthy, Rust and Other classes.
+
+    The model accepts 32 x 32 hyperspectral TIFF images with
+    125 usable spectral bands.
+
+    Model validation accuracy is 66.09%.
+    Prediction confidence is not calibrated.
+    Temporal disease forecasting is not yet implemented.
     """,
-    version="1.1.0",
+    version="1.2.0",
     contact={
         "name": "TerraSpectra Development Team",
     },
@@ -40,3 +57,5 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+app.include_router(prediction_router)
