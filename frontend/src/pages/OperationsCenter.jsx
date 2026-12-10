@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react'
 import './OperationsCenter.css'
 
@@ -10,7 +9,8 @@ const initialAlerts = [
     severity: 'Critical',
     score: 87,
     issue: 'High crop disease risk detected',
-    description: 'The demonstration risk score indicates a high-risk condition. Field inspection is recommended.',
+    description:
+      'The demonstration risk score indicates a high-risk condition. Field inspection is recommended.',
     date: '2026-12-09',
     status: 'Open'
   },
@@ -21,7 +21,8 @@ const initialAlerts = [
     severity: 'Moderate',
     score: 52,
     issue: 'Moderate vegetation stress',
-    description: 'Monitor this zone for changes in crop health and possible stress progression.',
+    description:
+      'Monitor this zone for changes in crop health and possible stress progression.',
     date: '2026-12-09',
     status: 'Open'
   },
@@ -32,7 +33,8 @@ const initialAlerts = [
     severity: 'Low',
     score: 18,
     issue: 'Routine crop monitoring',
-    description: 'The demonstration risk score is low. Continue routine monitoring.',
+    description:
+      'The demonstration risk score is low. Continue routine monitoring.',
     date: '2026-12-08',
     status: 'Resolved'
   },
@@ -43,7 +45,8 @@ const initialAlerts = [
     severity: 'Low',
     score: 22,
     issue: 'Routine crop monitoring',
-    description: 'No immediate high-risk condition is indicated by the demonstration score.',
+    description:
+      'No immediate high-risk condition is indicated by the demonstration score.',
     date: '2026-12-08',
     status: 'Open'
   }
@@ -73,9 +76,22 @@ const initialTasks = [
   }
 ]
 
+const initialActivities = [
+  {
+    id: 1,
+    type: 'System',
+    title: 'Farm Operations Center initialized',
+    description: 'Demo alerts and farm tasks loaded.',
+    time: new Date().toISOString()
+  }
+]
+
 export default function OperationsCenter () {
   const [alerts, setAlerts] = useState(initialAlerts)
   const [tasks, setTasks] = useState(initialTasks)
+  const [activities, setActivities] = useState(initialActivities)
+  const [activityFilter, setActivityFilter] = useState('All')
+  const [activitySearch, setActivitySearch] = useState('')
   const [selectedAlert, setSelectedAlert] = useState(initialAlerts[0])
   const [severityFilter, setSeverityFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
@@ -108,15 +124,44 @@ export default function OperationsCenter () {
   )
   const completedTasks = tasks.filter(task => task.completed).length
 
+  const addActivity = (type, title, description) => {
+    const activity = {
+      id: Date.now() + Math.random(),
+      type,
+      title,
+      description,
+      time: new Date().toISOString()
+    }
+
+    setActivities(current => [activity, ...current])
+  }
+
+  const filteredActivities = activities.filter(activity => {
+    const matchesType =
+      activityFilter === 'All' || activity.type === activityFilter
+
+    const query = activitySearch.toLowerCase()
+
+    const matchesSearch =
+      activity.title.toLowerCase().includes(query) ||
+      activity.description.toLowerCase().includes(query)
+
+    return matchesType && matchesSearch
+  })
+
   const updateAlertStatus = (id, status) => {
     setAlerts(current =>
-      current.map(alert =>
-        alert.id === id ? { ...alert, status } : alert
-      )
+      current.map(alert => (alert.id === id ? { ...alert, status } : alert))
     )
 
     setSelectedAlert(current =>
       current?.id === id ? { ...current, status } : current
+    )
+
+    addActivity(
+      'Alert',
+      status === 'Resolved' ? 'Alert resolved' : 'Alert reopened',
+      `${id} for ${alerts.find(alert => alert.id === id)?.zone || 'farm zone'}`
     )
   }
 
@@ -134,15 +179,28 @@ export default function OperationsCenter () {
     }
 
     setTasks(current => [task, ...current])
+    addActivity(
+      'Task',
+      'Farm task created',
+      `${task.title} — ${task.zone}, ${task.priority} priority`
+    )
     setNewTask('')
   }
 
   const toggleTask = id => {
+    const taskToUpdate = tasks.find(task => task.id === id)
+
+    if (taskToUpdate) {
+      addActivity(
+        'Task',
+        taskToUpdate.completed ? 'Farm task reopened' : 'Farm task completed',
+        `${taskToUpdate.title} — ${taskToUpdate.zone}`
+      )
+    }
+
     setTasks(current =>
       current.map(task =>
-        task.id === id
-          ? { ...task, completed: !task.completed }
-          : task
+        task.id === id ? { ...task, completed: !task.completed } : task
       )
     )
   }
@@ -172,9 +230,7 @@ export default function OperationsCenter () {
 
     const csv = [headers, ...rows]
       .map(row =>
-        row.map(value =>
-          `"${String(value).replaceAll('"', '""')}"`
-        ).join(',')
+        row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')
       )
       .join('\n')
 
@@ -241,7 +297,9 @@ export default function OperationsCenter () {
         <article className='ops-stat-card'>
           <div className='ops-stat-icon'>☷</div>
           <span>Completed Tasks</span>
-          <strong>{completedTasks}/{tasks.length}</strong>
+          <strong>
+            {completedTasks}/{tasks.length}
+          </strong>
           <small>Farm action checklist</small>
         </article>
       </section>
@@ -301,7 +359,9 @@ export default function OperationsCenter () {
                   onClick={() => setSelectedAlert(alert)}
                 >
                   <div className='ops-alert-top'>
-                    <span className={`ops-severity ${alert.severity.toLowerCase()}`}>
+                    <span
+                      className={`ops-severity ${alert.severity.toLowerCase()}`}
+                    >
                       {alert.severity}
                     </span>
                     <span className='ops-alert-id'>{alert.id}</span>
@@ -315,7 +375,9 @@ export default function OperationsCenter () {
                   </div>
 
                   <div className='ops-alert-bottom'>
-                    <span className={`ops-status ${alert.status.toLowerCase()}`}>
+                    <span
+                      className={`ops-status ${alert.status.toLowerCase()}`}
+                    >
                       {alert.status}
                     </span>
                     <span>{alert.date}</span>
@@ -333,15 +395,15 @@ export default function OperationsCenter () {
                     <span className='ops-eyebrow'>ALERT INVESTIGATION</span>
                     <h2>{selectedAlert.id}</h2>
                   </div>
-                  <span className={`ops-severity ${selectedAlert.severity.toLowerCase()}`}>
+                  <span
+                    className={`ops-severity ${selectedAlert.severity.toLowerCase()}`}
+                  >
                     {selectedAlert.severity}
                   </span>
                 </div>
 
                 <h3>{selectedAlert.issue}</h3>
-                <p className='ops-description'>
-                  {selectedAlert.description}
-                </p>
+                <p className='ops-description'>{selectedAlert.description}</p>
 
                 <div className='ops-detail-grid'>
                   <div>
@@ -381,15 +443,17 @@ export default function OperationsCenter () {
                     {selectedAlert.severity === 'Critical'
                       ? 'Prioritize field inspection and record visible symptoms.'
                       : selectedAlert.severity === 'Moderate'
-                        ? 'Schedule a follow-up inspection and monitor crop condition.'
-                        : 'Continue routine field observations.'}
+                      ? 'Schedule a follow-up inspection and monitor crop condition.'
+                      : 'Continue routine field observations.'}
                   </p>
                 </div>
 
                 {selectedAlert.status === 'Open' ? (
                   <button
                     className='ops-resolve-btn'
-                    onClick={() => updateAlertStatus(selectedAlert.id, 'Resolved')}
+                    onClick={() =>
+                      updateAlertStatus(selectedAlert.id, 'Resolved')
+                    }
                   >
                     ✓ Mark as Resolved
                   </button>
@@ -472,6 +536,59 @@ export default function OperationsCenter () {
               </span>
             </label>
           ))}
+        </div>
+      </section>
+      <section className='ops-section ops-activity-section'>
+        <div className='ops-section-header'>
+          <div>
+            <h2>Farm Activity Timeline</h2>
+            <p>Local demo history of alerts and farm task updates.</p>
+          </div>
+          <span className='ops-count'>
+            {filteredActivities.length} activities
+          </span>
+        </div>
+
+        <div className='ops-activity-controls'>
+          <input
+            type='text'
+            placeholder='Search activity...'
+            value={activitySearch}
+            onChange={event => setActivitySearch(event.target.value)}
+          />
+
+          <select
+            value={activityFilter}
+            onChange={event => setActivityFilter(event.target.value)}
+          >
+            <option value='All'>All activities</option>
+            <option value='System'>System</option>
+            <option value='Alert'>Alerts</option>
+            <option value='Task'>Tasks</option>
+          </select>
+        </div>
+
+        <div className='ops-activity-list'>
+          {filteredActivities.length > 0 ? (
+            filteredActivities.map(activity => (
+              <article className='ops-activity-item' key={activity.id}>
+                <span
+                  className={`ops-activity-dot ${activity.type.toLowerCase()}`}
+                />
+
+                <div className='ops-activity-content'>
+                  <div className='ops-activity-meta'>
+                    <span>{activity.type}</span>
+                    <time>{new Date(activity.time).toLocaleString()}</time>
+                  </div>
+                  <h3>{activity.title}</h3>
+                  <p>{activity.description}</p>
+                </div>
+              </article>
+            ))
+          ) : (
+            <p className='ops-activity-empty'>No activities found.</p>
+          )}
         </div>
       </section>
     </main>

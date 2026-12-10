@@ -630,3 +630,98 @@
     padding: 15px;
   }
 }
+
+/* Farm Activity Timeline */
+.ops-activity-section {
+  margin-bottom: 28px;
+}
+
+.ops-activity-controls {
+  display: flex;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ops-activity-controls input,
+.ops-activity-controls select {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 8px;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.ops-activity-controls input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops-activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ops-activity-item {
+  display: flex;
+  gap: 14px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.ops-activity-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.ops-activity-dot.alert {
+  background: #ef4444;
+}
+
+.ops-activity-dot.task {
+  background: #3b82f6;
+}
+
+.ops-activity-dot.system {
+  background: #8b5cf6;
+}
+
+.ops-activity-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops-activity-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+}
+
+.ops-activity-content h3 {
+  margin: 7px 0 4px;
+  font-size: 15px;
+}
+
+.ops-activity-content p,
+.ops-activity-empty {
+  margin: 0;
+  color: var(--text-secondary, #64748b);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .ops-activity-controls {
+    flex-direction: column;
+  }
+
+  .ops-activity-meta {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

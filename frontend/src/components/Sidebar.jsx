@@ -11,14 +11,6 @@ export default function Sidebar ({ activePage, setActivePage }) {
         </button>
 
         <button
-          className={`nav-item ${activePage === 'operations' ? 'active' : ''}`}
-          onClick={() => setActivePage('operations')}
-        >
-          <span>⚙️</span>
-          <span>Farm Operations</span>
-        </button>
-
-        <button
           className={`nav-item ${activePage === 'risk' ? 'active' : ''}`}
           onClick={() => setActivePage('risk')}
         >
@@ -64,6 +56,14 @@ export default function Sidebar ({ activePage, setActivePage }) {
         >
           <span>📊</span>
           <span>Performance Analytics</span>
+        </button>
+
+        <button
+          className={`nav-item ${activePage === 'operations' ? 'active' : ''}`}
+          onClick={() => setActivePage('operations')}
+        >
+          <span>🚜</span>
+          <span>Farm Operations</span>
         </button>
       </nav>
 
