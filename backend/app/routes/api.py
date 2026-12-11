@@ -5,7 +5,11 @@ from ml.preprocessing.dataset_loader import get_dataset_info
 
 from backend.app.services.model_service import get_model_status
 from backend.app.services.dataset_validation_service import validate_dataset
-from backend.app.services.prediction_service import get_prediction_status
+from backend.app.services.prediction_service import (
+    get_prediction_status,
+    validate_model_name,
+    validate_dataset_reference,
+)
 from backend.app.schemas.prediction_schema import PredictionRequest
 
 router = APIRouter()
@@ -243,5 +247,42 @@ def validate_prediction_request(request: PredictionRequest):
         "message": (
             "Prediction request structure validated successfully. "
             "Actual ML inference is pending."
+        ),
+    }
+
+@router.post("/api/v1/prediction/check")
+def check_prediction_request(request: PredictionRequest):
+    """
+    Check model name and dataset reference before prediction.
+    This endpoint does not perform ML inference.
+    """
+
+    model_result = validate_model_name(request.model_name)
+
+    if not model_result["valid"]:
+        raise HTTPException(
+            status_code=400,
+            detail=model_result["message"],
+        )
+
+    dataset_result = validate_dataset_reference(
+        request.dataset_reference
+    )
+
+    if not dataset_result["valid"]:
+        raise HTTPException(
+            status_code=400,
+            detail=dataset_result["message"],
+        )
+
+    return {
+        "status": "valid",
+        "request_valid": True,
+        "model_name": request.model_name,
+        "sample_id": request.sample_id,
+        "dataset_reference": request.dataset_reference,
+        "message": (
+            "Prediction request checks passed. "
+            "Actual ML inference is still pending."
         ),
     }
