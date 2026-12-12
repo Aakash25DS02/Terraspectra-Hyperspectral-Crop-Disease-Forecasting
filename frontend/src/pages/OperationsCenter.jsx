@@ -1,4 +1,12 @@
 import { useMemo, useState } from 'react'
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend
+} from 'recharts'
 import './OperationsCenter.css'
 
 const initialAlerts = [
@@ -148,6 +156,42 @@ export default function OperationsCenter () {
 
     return matchesType && matchesSearch
   })
+
+  const activityAnalytics = useMemo(() => {
+    const alertActivities = activities.filter(
+      activity => activity.type === 'Alert'
+    )
+
+    const taskActivities = activities.filter(
+      activity => activity.type === 'Task'
+    )
+
+    const completedTaskActivities = taskActivities.filter(
+      activity => activity.title === 'Farm task completed'
+    ).length
+
+    const reopenedTaskActivities = taskActivities.filter(
+      activity => activity.title === 'Farm task reopened'
+    ).length
+
+    return {
+      totalActivities: activities.length,
+      alertActivities: alertActivities.length,
+      taskActivities: taskActivities.length,
+      completedTaskActivities,
+      reopenedTaskActivities,
+      pendingTasks: tasks.filter(task => !task.completed).length
+    }
+  }, [activities, tasks])
+
+  const activityChartData = [
+    { name: 'Alerts', value: activityAnalytics.alertActivities },
+    { name: 'Tasks', value: activityAnalytics.taskActivities },
+    {
+      name: 'System',
+      value: activities.filter(activity => activity.type === 'System').length
+    }
+  ]
 
   const updateAlertStatus = (id, status) => {
     setAlerts(current =>
@@ -302,6 +346,78 @@ export default function OperationsCenter () {
           </strong>
           <small>Farm action checklist</small>
         </article>
+      </section>
+
+      <section className='ops-analytics-grid'>
+        <article className='ops-analytics-card'>
+          <span>Total Activities</span>
+          <strong>{activityAnalytics.totalActivities}</strong>
+          <small>Recorded activity events</small>
+        </article>
+
+        <article className='ops-analytics-card'>
+          <span>Alert Activities</span>
+          <strong>{activityAnalytics.alertActivities}</strong>
+          <small>Resolved and reopened alerts</small>
+        </article>
+
+        <article className='ops-analytics-card'>
+          <span>Task Activities</span>
+          <strong>{activityAnalytics.taskActivities}</strong>
+          <small>Created and updated tasks</small>
+        </article>
+
+        <article className='ops-analytics-card'>
+          <span>Tasks Completed</span>
+          <strong>{activityAnalytics.completedTaskActivities}</strong>
+          <small>Task completion events</small>
+        </article>
+
+        <article className='ops-analytics-card'>
+          <span>Tasks Reopened</span>
+          <strong>{activityAnalytics.reopenedTaskActivities}</strong>
+          <small>Previously completed tasks reopened</small>
+        </article>
+
+        <article className='ops-analytics-card'>
+          <span>Pending Tasks</span>
+          <strong>{activityAnalytics.pendingTasks}</strong>
+          <small>Tasks awaiting completion</small>
+        </article>
+      </section>
+
+      <section className='ops-section ops-chart-section'>
+        <div className='ops-section-heading'>
+          <div>
+            <h2>Activity Distribution</h2>
+            <p>Breakdown of recorded farm activities by category.</p>
+          </div>
+        </div>
+
+        <div className='ops-activity-chart'>
+          <ResponsiveContainer width='100%' height={300}>
+            <PieChart>
+              <Pie
+                data={activityChartData}
+                dataKey='value'
+                nameKey='name'
+                cx='50%'
+                cy='50%'
+                outerRadius={100}
+                label
+              >
+                {activityChartData.map((entry, index) => (
+                  <Cell
+                    key={entry.name}
+                    fill={['#3b82f6', '#10b981', '#8b5cf6'][index]}
+                  />
+                ))}
+              </Pie>
+              <Tooltip />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
       </section>
 
       <section className='ops-section'>

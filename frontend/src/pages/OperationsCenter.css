@@ -725,3 +725,47 @@
     gap: 4px;
   }
 }
+
+/* Day 26 - Farm Activity Analytics */
+
+.ops-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.ops-analytics-card {
+  padding: 20px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ops-analytics-card span {
+  color: var(--text-secondary, #64748b);
+  font-size: 13px;
+}
+
+.ops-analytics-card strong {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.ops-analytics-card small {
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+}
+
+.ops-chart-section {
+  margin-bottom: 24px;
+}
+
+.ops-activity-chart {
+  width: 100%;
+  height: 300px;
+  margin-top: 16px;
+}
