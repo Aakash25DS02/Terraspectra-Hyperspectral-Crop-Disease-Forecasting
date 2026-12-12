@@ -173,6 +173,72 @@ class TestTerraSpectraAPI(unittest.TestCase):
         )
 
 
+    def test_prediction_validation_success(self):
+        response = client.post(
+            "/api/v1/prediction/validate",
+            json={
+                "model_name": "3d_cnn",
+                "sample_id": "sample_001",
+                "dataset_reference": "sample_001",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["request_valid"])
+
+    def test_prediction_validation_rejects_empty_sample_id(self):
+        response = client.post(
+            "/api/v1/prediction/validate",
+            json={
+                "model_name": "3d_cnn",
+                "sample_id": "",
+                "dataset_reference": "sample_001",
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
+
+    def test_prediction_check_success(self):
+        response = client.post(
+            "/api/v1/prediction/check",
+            json={
+                "model_name": "3d_cnn",
+                "sample_id": "sample_001",
+                "dataset_reference": "sample_001",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "valid")
+
+    def test_prediction_check_rejects_unsupported_model(self):
+        response = client.post(
+            "/api/v1/prediction/check",
+            json={
+                "model_name": "random_model",
+                "sample_id": "sample_001",
+                "dataset_reference": "sample_001",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Unsupported model",
+            response.json()["detail"],
+        )
+
+    def test_prediction_check_rejects_empty_dataset_reference(self):
+        response = client.post(
+            "/api/v1/prediction/check",
+            json={
+                "model_name": "3d_cnn",
+                "sample_id": "sample_001",
+                "dataset_reference": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
+
 class TestModelService(unittest.TestCase):
 
     def setUp(self):
