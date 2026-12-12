@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ResponsiveContainer,
   PieChart,
@@ -94,10 +94,28 @@ const initialActivities = [
   }
 ]
 
+const loadStoredData = (key, fallback) => {
+  try {
+    const savedData = localStorage.getItem(key)
+    return savedData ? JSON.parse(savedData) : fallback
+  } catch (error) {
+    console.error(`Unable to load ${key}:`, error)
+    return fallback
+  }
+}
+
 export default function OperationsCenter () {
-  const [alerts, setAlerts] = useState(initialAlerts)
-  const [tasks, setTasks] = useState(initialTasks)
-  const [activities, setActivities] = useState(initialActivities)
+  const [alerts, setAlerts] = useState(() =>
+    loadStoredData('terraspectra_alerts', initialAlerts)
+  )
+
+  const [tasks, setTasks] = useState(() =>
+    loadStoredData('terraspectra_tasks', initialTasks)
+  )
+
+  const [activities, setActivities] = useState(() =>
+    loadStoredData('terraspectra_activities', initialActivities)
+  )
   const [activityFilter, setActivityFilter] = useState('All')
   const [activitySearch, setActivitySearch] = useState('')
   const [selectedAlert, setSelectedAlert] = useState(initialAlerts[0])
@@ -107,6 +125,18 @@ export default function OperationsCenter () {
   const [newTask, setNewTask] = useState('')
   const [taskZone, setTaskZone] = useState('Zone C')
   const [taskPriority, setTaskPriority] = useState('Medium')
+
+  useEffect(() => {
+    localStorage.setItem('terraspectra_alerts', JSON.stringify(alerts))
+  }, [alerts])
+
+  useEffect(() => {
+    localStorage.setItem('terraspectra_tasks', JSON.stringify(tasks))
+  }, [tasks])
+
+  useEffect(() => {
+    localStorage.setItem('terraspectra_activities', JSON.stringify(activities))
+  }, [activities])
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
