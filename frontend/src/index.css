@@ -89,14 +89,13 @@ button {
 /* SIDEBAR */
 
 .sidebar {
-  width: 230px;
+  width: 260px;
+  min-width: 260px;
   background: #17221d;
   color: white;
-
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-
   padding: 24px 16px;
 }
 
@@ -108,23 +107,29 @@ button {
 
 .nav-item {
   width: 100%;
+  min-height: 54px;
   border: none;
   background: transparent;
   color: #d1d5db;
-
   text-align: left;
-
   padding: 13px 15px;
-
-  border-radius: 8px;
-
+  border-radius: 11px;
   cursor: pointer;
-
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 0.2s ease, color 0.2s ease;
+}
 
-  font-size: 14px;
+.nav-icon {
+  width: 25px;
+  min-width: 25px;
+  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .nav-item:hover {

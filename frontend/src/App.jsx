@@ -9,6 +9,7 @@ import SystemStatus from './pages/SystemStatus'
 import ModelComparison from './pages/ModelComparison'
 import PerformanceAnalytics from './pages/PerformanceAnalytics'
 import OperationsCenter from './pages/OperationsCenter'
+import HyperspectralUpload from './pages/HyperspectralUpload'
 
 function App () {
   const [activePage, setActivePage] = useState('dashboard')
@@ -82,6 +83,8 @@ function App () {
         {activePage === 'models' && <ModelComparison />}
 
         {activePage === 'analytics' && <PerformanceAnalytics />}
+
+        {activePage === 'upload' && <HyperspectralUpload />}
 
         {activePage === 'operations' && <OperationsCenter />}
       </div>
