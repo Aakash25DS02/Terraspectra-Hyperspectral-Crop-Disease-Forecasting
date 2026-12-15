@@ -12,6 +12,7 @@ from backend.app.services.prediction_service import (
 )
 from backend.app.schemas.prediction_schema import PredictionRequest
 
+
 router = APIRouter()
 
 
@@ -28,7 +29,7 @@ def get_dataset_info_safely():
         ) from exc
 
 
-@router.get("/")
+@router.get("/", summary="API Home")
 def home():
     return {
         "message": "Welcome to TerraSpectra API",
@@ -37,7 +38,7 @@ def home():
     }
 
 
-@router.get("/health")
+@router.get("/health", summary="Check API Health")
 def health_check():
     return {
         "status": "healthy",
@@ -45,7 +46,10 @@ def health_check():
     }
 
 
-@router.get("/api/v1/dashboard/summary")
+@router.get(
+    "/api/v1/dashboard/summary",
+    summary="Get Dashboard Summary",
+)
 def dashboard_summary():
     dataset = get_dataset_info_safely()
 
@@ -64,7 +68,10 @@ def dashboard_summary():
     }
 
 
-@router.get("/api/v1/dataset/info")
+@router.get(
+    "/api/v1/dataset/info",
+    summary="Get Dataset Information",
+)
 def dataset_information():
     return {
         "status": "success",
@@ -72,12 +79,18 @@ def dataset_information():
     }
 
 
-@router.get("/api/v1/dataset/validate")
+@router.get(
+    "/api/v1/dataset/validate",
+    summary="Validate Dataset",
+)
 def dataset_validation():
     return validate_dataset()
 
 
-@router.get("/api/v1/model/status")
+@router.get(
+    "/api/v1/model/status",
+    summary="Check ML Model Status",
+)
 def model_status():
     model_information = get_model_status()
 
@@ -94,7 +107,10 @@ def model_status():
     }
 
 
-@router.get("/api/v1/system/readiness")
+@router.get(
+    "/api/v1/system/readiness",
+    summary="Check System Readiness",
+)
 def system_readiness():
     dataset = validate_dataset()
     models = get_model_status()
@@ -112,7 +128,10 @@ def system_readiness():
     }
 
 
-@router.get("/api/v1/dataset/statistics")
+@router.get(
+    "/api/v1/dataset/statistics",
+    summary="Get Dataset Statistics",
+)
 def dataset_statistics():
     dataset = get_dataset_info_safely()
 
@@ -141,7 +160,10 @@ def dataset_statistics():
     }
 
 
-@router.get("/api/v1/dataset/class-analysis")
+@router.get(
+    "/api/v1/dataset/class-analysis",
+    summary="Analyze Dataset Classes",
+)
 def dataset_class_analysis():
     dataset = get_dataset_info_safely()
 
@@ -191,7 +213,10 @@ def dataset_class_analysis():
     }
 
 
-@router.get("/api/v1/dataset/quality-report")
+@router.get(
+    "/api/v1/dataset/quality-report",
+    summary="Get Dataset Quality Report",
+)
 def dataset_quality_report():
     """Return a summary of dataset numerical quality."""
 
@@ -222,21 +247,37 @@ def dataset_quality_report():
     }
 
 
-@router.get("/api/v1/prediction/status")
+# ==========================================
+# PREDICTION API ENDPOINTS
+# ==========================================
+
+@router.get(
+    "/api/v1/prediction/status",
+    summary="Check Prediction Service Status",
+    description=(
+        "Check whether TerraSpectra crop disease prediction "
+        "is configured. Actual ML inference is currently pending."
+    ),
+    tags=["Prediction"],
+)
 def prediction_status():
     """Check whether ML prediction is configured."""
 
     return get_prediction_status()
 
 
-@router.post("/api/v1/prediction/validate")
+@router.post(
+    "/api/v1/prediction/validate",
+    summary="Validate Prediction Request",
+    description=(
+        "Validate the structure of a prediction request, "
+        "including required fields and input lengths. "
+        "This endpoint does not perform ML inference."
+    ),
+    tags=["Prediction"],
+)
 def validate_prediction_request(request: PredictionRequest):
-    """
-    Validate prediction request details.
-
-    This endpoint validates request structure only.
-    It does not perform ML inference.
-    """
+    """Validate prediction request structure."""
 
     return {
         "status": "valid",
@@ -250,12 +291,28 @@ def validate_prediction_request(request: PredictionRequest):
         ),
     }
 
-@router.post("/api/v1/prediction/check")
+
+@router.post(
+    "/api/v1/prediction/check",
+    summary="Check Prediction Model and Dataset Reference",
+    description=(
+        "Check whether the requested model name is supported "
+        "and whether a dataset reference is provided. "
+        "This endpoint does not verify actual sample existence "
+        "or perform ML inference."
+    ),
+    tags=["Prediction"],
+    responses={
+        400: {
+            "description": "Unsupported model name or invalid reference."
+        },
+        422: {
+            "description": "Request validation failed."
+        },
+    },
+)
 def check_prediction_request(request: PredictionRequest):
-    """
-    Check model name and dataset reference before prediction.
-    This endpoint does not perform ML inference.
-    """
+    """Check model name and dataset reference."""
 
     model_result = validate_model_name(request.model_name)
 
