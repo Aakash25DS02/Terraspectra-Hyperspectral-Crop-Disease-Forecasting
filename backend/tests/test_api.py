@@ -17,6 +17,32 @@ from backend.app.services.dataset_validation_service import validate_dataset
 client = TestClient(app)
 
 
+def mock_dataset_info():
+    return {
+        "total_samples": 500,
+        "image_height": 64,
+        "image_width": 64,
+        "spectral_bands": 100,
+        "labels_count": 500,
+        "wavelength_count": 100,
+        "classes": {
+            "0": "healthy",
+            "1": "fungal",
+            "2": "bacterial",
+            "3": "viral",
+            "4": "nutrient_deficiency",
+        },
+            "class_distribution": {
+            "healthy": 100,
+            "fungal": 93,
+            "bacterial": 113,
+            "viral": 100,
+            "nutrient_deficiency": 94,
+        },
+    }
+
+
+
 class TestTerraSpectraAPI(unittest.TestCase):
 
     def test_health_endpoint(self):
@@ -25,7 +51,12 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertEqual(response.json()["status"], "healthy")
 
     def test_dashboard_summary(self):
-        response = client.get("/api/v1/dashboard/summary")
+        with patch(
+            "backend.app.routes.api.get_dataset_info",
+            return_value=mock_dataset_info(),
+        ):
+            response = client.get("/api/v1/dashboard/summary")
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["total_samples"], 500)
 
@@ -43,10 +74,15 @@ class TestTerraSpectraAPI(unittest.TestCase):
         )
 
     def test_dataset_information(self):
-        response = client.get("/api/v1/dataset/info")
+        with patch(
+            "backend.app.routes.api.get_dataset_info",
+            return_value=mock_dataset_info(),
+        ):
+            response = client.get("/api/v1/dataset/info")
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
-
+        
     def test_dataset_information_when_dataset_missing(self):
         with patch(
             "backend.app.routes.api.get_dataset_info",
@@ -88,7 +124,11 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertIn("wavelength_quality", data["details"])
 
     def test_dataset_statistics(self):
-        response = client.get("/api/v1/dataset/statistics")
+        with patch(
+            "backend.app.routes.api.get_dataset_info",
+            return_value=mock_dataset_info(),
+        ):
+            response = client.get("/api/v1/dataset/statistics")
 
         self.assertEqual(response.status_code, 200)
 
@@ -109,9 +149,12 @@ class TestTerraSpectraAPI(unittest.TestCase):
         )
 
         self.assertEqual(total_class_samples, 500)
-
     def test_dataset_class_analysis(self):
-        response = client.get("/api/v1/dataset/class-analysis")
+        with patch(
+            "backend.app.routes.api.get_dataset_info",
+            return_value=mock_dataset_info(),
+        ):
+            response = client.get("/api/v1/dataset/class-analysis")
 
         self.assertEqual(response.status_code, 200)
 
@@ -125,11 +168,9 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertEqual(data["largest_class"]["samples"], 113)
 
         self.assertEqual(data["smallest_class"]["name"], "fungal")
-        self.assertEqual(data["smallest_class"]["samples"], 94)
-
+        self.assertEqual(data["smallest_class"]["samples"], 93)
         self.assertFalse(data["class_imbalance"]["is_imbalanced"])
-        self.assertEqual(data["class_imbalance"]["ratio"], 1.2)
-
+        self.assertEqual(data["class_imbalance"]["ratio"], 1.22)
         self.assertEqual(
             sum(data["class_distribution"].values()),
             500,
@@ -145,17 +186,38 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "running")
 
+
     def test_system_readiness(self):
-        response = client.get("/api/v1/system/readiness")
+        with patch(
+            "backend.app.routes.api.validate_dataset",
+            return_value={
+                "status": "invalid",
+                "valid": False,
+                "errors": ["Hyperspectral dataset file is missing."],
+            },
+        ), patch(
+            "backend.app.routes.api.get_model_status",
+            return_value={"status": "pending"},
+        ):
+            response = client.get("/api/v1/system/readiness")
 
         self.assertEqual(response.status_code, 200)
 
         data = response.json()
 
         self.assertTrue(data["api_ready"])
-        self.assertTrue(data["dataset_ready"])
+        self.assertFalse(data["dataset_ready"])
+        self.assertEqual(data["dataset_status"], "invalid")
+        self.assertIn(
+            "Hyperspectral dataset file is missing.",
+            data["dataset_errors"],
+        )
+        self.assertFalse(data["model_checkpoints_available"])
+        self.assertEqual(data["model_status"], "pending")
         self.assertFalse(data["ml_inference_configured"])
-        self.assertIn("model_checkpoints_available", data)
+        self.assertFalse(data["prediction_ready"])
+        self.assertEqual(data["compatibility_status"], "unverified")
+
 
 
 class TestModelService(unittest.TestCase):
@@ -203,7 +265,55 @@ class TestModelService(unittest.TestCase):
         self.assertEqual(result["status"], "checkpoints_available")
 
 
+
 class TestDatasetValidationService(unittest.TestCase):
+    
+    
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.temp_path = Path(self.temp_dir.name)
+
+        self.dataset_path = self.temp_path / "test_dataset.h5"
+        self.class_names_path = self.temp_path / "class_names.txt"
+
+        self.class_names_path.write_text(
+            "0: healthy\n1: fungal\n",
+            encoding="utf-8",
+        )
+
+        self.dataset_patcher = patch(
+            "backend.app.services.dataset_validation_service.DATASET_PATH",
+            self.dataset_path,
+        )
+        self.class_path_patcher = patch(
+            "backend.app.services.dataset_validation_service.CLASS_NAMES_PATH",
+            self.class_names_path,
+        )
+        self.names_patcher = patch(
+            "backend.app.services.dataset_validation_service.load_class_names",
+            return_value={0: "healthy", 1: "fungal"},
+        )
+
+        self.dataset_patcher.start()
+        self.class_path_patcher.start()
+        self.names_patcher.start()
+
+        images = np.ones((2, 2, 2, 2), dtype=np.float32)
+        labels = np.array([0, 1], dtype=np.int64)
+        wavelengths = np.array([400.0, 500.0])
+
+        with h5py.File(self.dataset_path, "w") as file:
+            file.create_dataset("images", data=images)
+            file.create_dataset("labels", data=labels)
+            file.create_dataset("wavelengths", data=wavelengths)
+
+    def tearDown(self):
+        self.names_patcher.stop()
+        self.class_path_patcher.stop()
+        self.dataset_patcher.stop()
+        self.temp_dir.cleanup()
+
 
     def test_dataset_validation(self):
         result = validate_dataset()

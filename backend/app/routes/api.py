@@ -89,20 +89,39 @@ def model_status():
     }
 
 
+
 @router.get("/api/v1/system/readiness")
 def system_readiness():
     dataset = validate_dataset()
     models = get_model_status()
 
+    dataset_ready = dataset.get("valid", False)
+    checkpoints_available = (
+        models.get("status") == "checkpoints_available"
+    )
+
+    inference_configured = False
+    prediction_ready = (
+        dataset_ready
+        and checkpoints_available
+        and inference_configured
+    )
+
     return {
         "api_ready": True,
-        "dataset_ready": dataset.get("valid", False),
-        "model_checkpoints_available": (
-            models.get("status") == "checkpoints_available"
-        ),
-        "ml_inference_configured": False,
+        "dataset_ready": dataset_ready,
+        "dataset_status": dataset.get("status", "unknown"),
+        "dataset_errors": dataset.get("errors", []),
+        "model_checkpoints_available": checkpoints_available,
+        "model_status": models.get("status", "unknown"),
+        "ml_inference_configured": inference_configured,
+        "prediction_ready": prediction_ready,
+        "compatibility_status": "unverified",
         "message": (
-            "Backend is running. ML model integration is pending."
+            "Backend is running. Dataset and model integration "
+            "are pending verification."
+            if not prediction_ready
+            else "Prediction pipeline is ready."
         ),
     }
 
