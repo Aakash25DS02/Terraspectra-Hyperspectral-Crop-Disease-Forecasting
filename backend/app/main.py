@@ -1,4 +1,4 @@
-
+from backend.app.routes.ai import router as ai_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,3 +22,4 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(prediction_router)
+app.include_router(ai_router)

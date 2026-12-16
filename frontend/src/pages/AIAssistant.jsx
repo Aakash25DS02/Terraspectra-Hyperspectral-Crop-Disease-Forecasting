@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { askAI } from '../services/api'
+import { farmZones } from '../data/farmData'
 export default function AIAssistant ({ selectedZone }) {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
@@ -31,7 +32,7 @@ export default function AIAssistant ({ selectedZone }) {
     setAnswer('')
 
     try {
-      const response = await askAI(currentQuestion, selectedZone)
+      const response = await askAI(currentQuestion, selectedZone, farmZones)
 
       setAnswer(
         response.answer ||

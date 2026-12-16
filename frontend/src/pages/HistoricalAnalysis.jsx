@@ -20,7 +20,6 @@ const historicalData = [
 export default function HistoricalAnalysis () {
   return (
     <main className='page-content historical-analysis-page'>
-
       <div className='section-heading'>
         <div>
           <h2>Historical Analysis</h2>
@@ -31,8 +30,18 @@ export default function HistoricalAnalysis () {
         </div>
       </div>
 
-      <div className='analytics-card historical-chart-card'>
+      <div className='model-info-banner'>
+        <span>DEMO DATA – NOT ACTUAL HISTORICAL RECORDS</span>
 
+        <p>
+          The weekly disease-risk scores shown below are sample values for
+          demonstration purposes. They do not represent actual historical farm
+          measurements or verified ML predictions. Live historical analysis
+          requires integrated farm monitoring data.
+        </p>
+      </div>
+
+      <div className='analytics-card historical-chart-card'>
         <h4>Historical Risk Trends</h4>
 
         <p className='chart-description'>
@@ -46,14 +55,9 @@ export default function HistoricalAnalysis () {
 
               <XAxis dataKey='period' />
 
-              <YAxis
-                domain={[0, 100]}
-                tickFormatter={value => `${value}%`}
-              />
+              <YAxis domain={[0, 100]} tickFormatter={value => `${value}%`} />
 
-              <Tooltip
-                formatter={value => [`${value}%`, 'Average Risk']}
-              />
+              <Tooltip formatter={value => [`${value}%`, 'Average Risk']} />
 
               <Line
                 type='monotone'
@@ -66,9 +70,7 @@ export default function HistoricalAnalysis () {
             </LineChart>
           </ResponsiveContainer>
         </div>
-
       </div>
-
     </main>
   )
 }
