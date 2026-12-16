@@ -1,0 +1,77 @@
+{
+    "specification_version": "1.0",
+    "project": "TerraSpectra",
+    "task": "crop_disease_classification",
+    "crop": "Wheat",
+    "model": {
+        "architecture": "hybrid_cnn_vit",
+        "checkpoint_filename": "hybrid_wheat_regularized_20epochs_best.pth",
+        "checkpoint_size_bytes": 4971253,
+        "checkpoint_sha256": "8a844bed5df6fd49be9f4ae1fca595a9c0eb8be116d58c4d73d90154dc13c3ca",
+        "total_parameters": 1236483,
+        "best_epoch": 8,
+        "validation_accuracy": 0.6608695652173913,
+        "num_classes": 3,
+        "embed_dim": 256,
+        "num_heads": 4,
+        "num_layers": 2,
+        "feedforward_dim": 512,
+        "transformer_dropout": 0.1,
+        "classifier_dropout": 0.3
+    },
+    "input": {
+        "recommended_format": "TIFF",
+        "training_pixel_dtype": "uint16",
+        "height": 32,
+        "width": 32,
+        "usable_spectral_bands": 125,
+        "supported_band_counts": [
+            125,
+            126
+        ],
+        "additional_band_rule": "Additional final band must contain only 65535 and will be discarded",
+        "tensor_shape": [
+            1,
+            1,
+            125,
+            32,
+            32
+        ],
+        "tensor_dtype": "float32",
+        "normalization": "per_band",
+        "normalization_statistics": "Stored inside trained checkpoint"
+    },
+    "output": {
+        "class_mapping": {
+            "0": "Healthy",
+            "1": "Rust",
+            "2": "Other"
+        },
+        "confidence_method": "softmax",
+        "confidence_calibrated": false,
+        "response_schema_version": "1.0"
+    },
+    "runtime": {
+        "python_version": "3.14.6",
+        "tested_device": "mps",
+        "package_versions": {
+            "torch": "2.15.0",
+            "numpy": "2.5.4",
+            "rasterio": "1.5.2"
+        }
+    },
+    "integration": {
+        "service_module": "ml.inference.inference_service",
+        "service_class": "InferenceService",
+        "prediction_method": "predict",
+        "proposed_endpoint": "/api/v1/predict",
+        "proposed_http_method": "POST"
+    },
+    "limitations": [
+        "Validated on wheat hyperspectral patches only",
+        "Independent test-set evaluation unavailable",
+        "Confidence scores are not calibrated",
+        "Sensor compatibility must be verified",
+        "Temporal disease forecasting is not implemented"
+    ]
+}

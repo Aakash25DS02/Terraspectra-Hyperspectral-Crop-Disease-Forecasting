@@ -1,63 +1,68 @@
-
-from pathlib import Path
-
-
-# Project root directory
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-
-# Directory where trained model checkpoints will be stored
-MODEL_DIRECTORY = PROJECT_ROOT / "ml" / "models"
-
-# Expected model checkpoint paths
-MODEL_PATHS = {
-    "3d_cnn": MODEL_DIRECTORY / "cnn3d_best.pth",
-    "vision_transformer": MODEL_DIRECTORY / "vit_best.pth",
-}
+from backend.app.services.prediction_service import (
+    MODEL_NAME,
+    get_checkpoint_path,
+    get_prediction_status
+)
 
 
 def get_model_status():
     """
-    Check whether trained model checkpoint files are available.
-
-    This function does not load models or generate predictions.
+    Report checkpoint availability and actual inference readiness.
     """
 
-    models = {}
+    checkpoint_path = get_checkpoint_path()
 
-    for model_name, model_path in MODEL_PATHS.items():
-        is_available = model_path.is_file()
+    checkpoint_available = checkpoint_path.is_file()
 
-        models[model_name] = {
-            "filename": model_path.name,
-            "available": is_available,
+    prediction = get_prediction_status()
+
+    inference_ready = prediction["prediction_available"]
+
+    models = {
+        MODEL_NAME: {
+            "filename": checkpoint_path.name,
+            "available": checkpoint_available,
             "status": (
                 "checkpoint_available"
-                if is_available
+                if checkpoint_available
                 else "awaiting_model_files"
             ),
+            "inference_ready": inference_ready,
+            "architecture": MODEL_NAME,
+            "crop": "Wheat",
+            "validation_accuracy": prediction.get(
+                "validation_accuracy"
+            ),
+            "device": prediction.get("device"),
+            "classes": prediction.get("classes", []),
         }
-
-    all_available = all(
-        model["available"] for model in models.values()
-    )
+    }
 
     return {
         "status": (
             "checkpoints_available"
-            if all_available
+            if checkpoint_available
             else "pending"
         ),
-        "model_directory": str(MODEL_DIRECTORY),
+        "model_directory": str(checkpoint_path.parent),
         "models": models,
-        "message": (
-            "All model checkpoint files are available."
-            if all_available
-            else "One or more trained model checkpoints are missing."
+        "prediction_available": inference_ready,
+        "inference_status": prediction["status"],
+        "device": prediction.get("device"),
+        "input_specification": prediction.get(
+            "input_specification"
         ),
+        "message": prediction["message"],
     }
 
 
 if __name__ == "__main__":
     import json
 
-    print(json.dumps(get_model_status(), indent=4))
+    print(
+        json.dumps(
+            get_model_status(),
+            indent=4,
+            allow_nan=False
+        )
+    )
