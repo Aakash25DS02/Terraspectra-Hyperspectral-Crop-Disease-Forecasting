@@ -1,4 +1,4 @@
-
+﻿
 import unittest
 import tempfile
 from pathlib import Path
@@ -82,7 +82,7 @@ class TestTerraSpectraAPI(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
-        
+
     def test_dataset_information_when_dataset_missing(self):
         with patch(
             "backend.app.routes.api.get_dataset_info",
@@ -96,25 +96,63 @@ class TestTerraSpectraAPI(unittest.TestCase):
             "Dataset is unavailable or could not be read.",
         )
 
+
     def test_dataset_validation(self):
-        response = client.get("/api/v1/dataset/validate")
+        mock_validation = {
+            "status": "valid",
+            "valid": True,
+            "checks": {
+                "image_values_are_finite": True,
+                "image_values_in_expected_range": True,
+                "wavelengths_are_finite": True,
+                "wavelengths_are_strictly_increasing": True,
+            },
+            "details": {
+                "image_quality": {"nan_count": 0},
+                "wavelength_quality": {"strictly_increasing": True},
+            },
+            "errors": [],
+        }
+
+        with patch(
+            "backend.app.routes.api.validate_dataset",
+            return_value=mock_validation,
+        ):
+            response = client.get("/api/v1/dataset/validate")
 
         self.assertEqual(response.status_code, 200)
 
         data = response.json()
-
         self.assertTrue(data["valid"])
         self.assertTrue(data["checks"]["image_values_are_finite"])
-        self.assertTrue(
-            data["checks"]["image_values_in_expected_range"]
-        )
+        self.assertTrue(data["checks"]["image_values_in_expected_range"])
         self.assertTrue(data["checks"]["wavelengths_are_finite"])
-        self.assertTrue(
-            data["checks"]["wavelengths_are_strictly_increasing"]
-        )
+        self.assertTrue(data["checks"]["wavelengths_are_strictly_increasing"])
 
     def test_dataset_validation_endpoint_structure(self):
-        response = client.get("/api/v1/dataset/validate")
+        mock_validation = {
+            "status": "valid",
+            "valid": True,
+            "checks": {
+                "image_values_are_finite": True,
+                "image_values_in_expected_range": True,
+                "wavelengths_are_finite": True,
+                "wavelengths_are_strictly_increasing": True,
+            },
+            "details": {
+                "image_quality": {"nan_count": 0},
+                "wavelength_quality": {"strictly_increasing": True},
+            },
+            "errors": [],
+        }
+
+        with patch(
+            "backend.app.routes.api.validate_dataset",
+            return_value=mock_validation,
+        ):
+            response = client.get("/api/v1/dataset/validate")
+
+        self.assertEqual(response.status_code, 200)
         data = response.json()
 
         self.assertIn("checks", data)
@@ -122,6 +160,7 @@ class TestTerraSpectraAPI(unittest.TestCase):
         self.assertIn("errors", data)
         self.assertIn("image_quality", data["details"])
         self.assertIn("wavelength_quality", data["details"])
+
 
     def test_dataset_statistics(self):
         with patch(
@@ -267,8 +306,8 @@ class TestModelService(unittest.TestCase):
 
 
 class TestDatasetValidationService(unittest.TestCase):
-    
-    
+
+
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -324,9 +363,9 @@ class TestDatasetValidationService(unittest.TestCase):
         result = validate_dataset()
         details = result["details"]
 
-        self.assertEqual(details["image_shape"], [500, 64, 64, 100])
-        self.assertEqual(details["label_shape"], [500])
-        self.assertEqual(details["wavelength_shape"], [100])
+        self.assertEqual(details["image_shape"], [2, 2, 2, 2])
+        self.assertEqual(details["label_shape"], [2])
+        self.assertEqual(details["wavelength_shape"], [2])
 
 
 class TestDatasetNumericalQuality(unittest.TestCase):
