@@ -1,24 +1,32 @@
 
-def generate_assistant_response(question: str, zone: dict | None = None) -> dict:
+def generate_assistant_response(
+    question: str,
+    zone: dict | None = None,
+    zones: list[dict] | None = None,
+) -> dict:
     """
     Generate transparent, rule-based crop monitoring guidance.
 
-    This service does not use a trained ML model or generate
-    actual crop disease predictions.
+    This service uses demonstration zone data. It does not use a
+    trained ML model or generate actual crop disease predictions.
     """
 
     normalized_question = question.strip().lower()
+    zones = zones or []
 
     if not normalized_question:
         return {
             "answer": "Please enter a question about crop monitoring.",
             "source": "rule_based_assistant",
             "prediction_status": "not_available",
+            "uses_demo_data": True,
         }
+
+    zone_context = ""
 
     if zone:
         zone_name = zone.get("zone", "Selected zone")
-        risk_score = zone.get("score")
+        risk_score = zone.get("score", "unavailable")
         risk_level = zone.get("risk", "unknown")
         disease = zone.get("disease", "not specified")
 
@@ -27,10 +35,44 @@ def generate_assistant_response(question: str, zone: dict | None = None) -> dict
             f"{risk_score}, risk category '{risk_level}', "
             f"and disease classification '{disease}'. "
         )
-    else:
-        zone_context = ""
 
-    if any(word in normalized_question for word in ["monitor", "monitoring", "check"]):
+    highest_risk_question = (
+        "highest" in normalized_question
+        or "most risk" in normalized_question
+        or "maximum risk" in normalized_question
+        or "which zone" in normalized_question
+    ) and any(
+        word in normalized_question
+        for word in ["risk", "disease", "zone"]
+    )
+
+    if highest_risk_question and zones:
+        valid_zones = [
+            item for item in zones
+            if isinstance(item.get("score"), (int, float))
+        ]
+
+        if valid_zones:
+            highest_zone = max(
+                valid_zones,
+                key=lambda item: item["score"],
+            )
+
+            guidance = (
+                f"{highest_zone.get('zone', 'The identified zone')} "
+                f"has the highest displayed sample risk score of "
+                f"{highest_zone['score']}. Its displayed risk category "
+                f"is '{highest_zone.get('risk', 'unknown')}'. "
+                "Prioritize this zone for field inspection. "
+                "These are demonstration values, not verified disease predictions."
+            )
+        else:
+            guidance = (
+                "I could not identify the highest-risk zone because "
+                "valid numeric risk scores were not provided."
+            )
+
+    elif any(word in normalized_question for word in ["monitor", "monitoring", "check"]):
         guidance = (
             "Monitor crop leaves regularly for discoloration, spots, "
             "wilting, and unusual growth. Compare observations across "

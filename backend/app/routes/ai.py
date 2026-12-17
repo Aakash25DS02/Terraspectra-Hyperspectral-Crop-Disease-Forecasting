@@ -13,6 +13,7 @@ router = APIRouter(tags=["AI Assistant"])
 class AIQuestion(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
     zone: dict | None = None
+    zones: list[dict] = Field(default_factory=list)
 
 
 @router.post("/ai/ask")
@@ -22,4 +23,5 @@ def ask_ai(request: AIQuestion):
     return generate_assistant_response(
         question=request.question,
         zone=request.zone,
+        zones=request.zones,
     )

@@ -72,7 +72,7 @@ export default function FarmRiskMap ({
     setRiskFilter(externalRiskFilter)
   }, [externalRiskFilter])
 
-  const farmZoneFeatures = farmZones.map(zone => ({
+  const farmZoneFeatures = useMemo(() => farmZones.map(zone => ({
     type: 'Feature',
     properties: {
       zone: zone.zone,
@@ -89,7 +89,7 @@ export default function FarmRiskMap ({
       type: 'Polygon',
       coordinates: zoneGeometry[zone.zone]
     }
-  }))
+  })), [])
 
   useEffect(() => {
     if (externalSelectedZone) {

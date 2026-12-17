@@ -31,13 +31,14 @@ export async function getFarmPreview () {
   return response.json()
 }
 
-export async function askAI (question, zone = null) {
+
+export async function askAI (question, zone = null, zones = []) {
   const zoneContext = zone
     ? {
         zone: zone.zone,
-        riskScore: zone.score,
-        riskLevel: zone.risk,
-        diseaseRisk: zone.disease,
+        score: zone.score,
+        risk: zone.risk,
+        disease: zone.disease,
         status: zone.status,
         crop: zone.crop,
         confidence: zone.confidence,
@@ -53,7 +54,8 @@ export async function askAI (question, zone = null) {
     },
     body: JSON.stringify({
       question,
-      zone: zoneContext
+      zone: zoneContext,
+      zones
     })
   })
 
@@ -63,6 +65,7 @@ export async function askAI (question, zone = null) {
 
   return response.json()
 }
+
 
 async function fetchApiData (endpoint) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`)
