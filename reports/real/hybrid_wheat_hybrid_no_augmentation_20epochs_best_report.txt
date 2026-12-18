@@ -1,0 +1,26 @@
+TERRASPECTRA HYBRID MODEL EVALUATION
+============================================================
+Checkpoint: hybrid_wheat_hybrid_no_augmentation_20epochs_best.pth
+Best epoch: 15
+Normalization: per_band
+Validation samples: 115
+Accuracy: 0.6261
+Macro F1-score: 0.6280
+Weighted F1-score: 0.6272
+Total parameters: 1236483
+
+Classification report:
+              precision    recall  f1-score   support
+
+     Healthy     0.5143    0.4737    0.4932        38
+        Rust     0.5800    0.7250    0.6444        40
+       Other     0.8333    0.6757    0.7463        37
+
+    accuracy                         0.6261       115
+   macro avg     0.6425    0.6248    0.6280       115
+weighted avg     0.6398    0.6261    0.6272       115
+
+Confusion matrix:
+[[18 15  5]
+ [11 29  0]
+ [ 6  6 25]]
