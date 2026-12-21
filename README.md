@@ -1,188 +1,148 @@
+# TerraSpectra
+### Hyperspectral Crop Disease Analysis Using Deep Learning
 
+## 1. Project Overview
 
-\# TerraSpectra
+TerraSpectra is an AI-powered precision agriculture prototype designed to analyze hyperspectral crop imagery and identify possible crop diseases.
 
-\### Hyperspectral Crop Disease Forecasting Using 3D-CNN, Vision Transformer and Geospatial AI
+Unlike normal RGB images, hyperspectral imagery contains information across multiple spectral bands. These bands can help reveal crop characteristics that may not be visible to the human eye.
 
+TerraSpectra combines deep learning, spectral data processing, a FastAPI backend, and an interactive React dashboard to support crop-health monitoring.
 
+## 2. Problem Statement
 
-\## 1. Project Overview
+Traditional crop monitoring often depends on visible symptoms, which may appear after crop stress has already developed.
 
+Farmers need better tools to examine crop conditions and identify possible disease-related patterns.
 
+TerraSpectra explores how hyperspectral data and deep learning can support this process.
 
-TerraSpectra is an AI-powered precision agriculture project designed to analyze hyperspectral satellite imagery and identify early indicators of crop stress.
+## 3. Project Objectives
 
+- Process hyperspectral crop imagery.
+- Prepare and normalize spectral data.
+- Explore dimensionality reduction using PCA.
+- Develop a hybrid CNN and Vision Transformer model.
+- Classify wheat imagery into Healthy, Rust, and Other categories.
+- Provide predictions through a FastAPI backend.
+- Display prediction results in an interactive dashboard.
+- Support future development of geospatial crop-health monitoring and early-warning systems.
 
+## 4. Technology Stack
 
-Traditional RGB-based crop monitoring often detects diseases only after visible symptoms appear. TerraSpectra aims to analyze hundreds of spectral bands to identify subtle changes in plant reflectance that may indicate early crop stress.
+**Machine Learning**
+- Python
+- PyTorch
+- NumPy
+- Pandas
+- Scikit-learn
 
+**Backend**
+- FastAPI
+- Uvicorn
 
+**Frontend**
+- React
+- Vite
+- Recharts
+- Lucide React
 
-The system combines geospatial data processing, dimensionality reduction, deep learning and interactive GIS visualization.
+**Development Tools**
+- Git and GitHub
+- Visual Studio Code
+- Swagger API Documentation
 
+## 5. System Architecture
 
+1. Hyperspectral TIFF image is selected by the user.
+2. The React dashboard uploads the image to the FastAPI backend.
+3. The backend preprocesses the input for the trained model.
+4. The hybrid CNN-Vision Transformer model generates class probabilities.
+5. The backend returns the prediction and model information.
+6. The dashboard displays the predicted class, confidence, and class probabilities.
 
-\## 2. Problem Statement
+## 6. Current Model Results
 
+The current hybrid wheat classification model supports three classes:
 
+- Healthy
+- Rust
+- Other
 
-Traditional crop monitoring systems have limitations in detecting early-stage plant diseases.
+**Reported validation accuracy:** 66.09%
 
+**Validation samples:** 115
 
+These results represent an experimental classification model and should not be interpreted as proof of reliable field-level disease forecasting.
 
-Hyperspectral imagery captures information across hundreds of wavelengths, potentially revealing changes that are not visible in standard RGB images.
+## 7. How to Run the Project
 
+### Requirements
+- Python
+- Node.js and npm
 
+### Start the Backend
 
-TerraSpectra aims to process this information and generate spatial crop-stress predictions for agricultural monitoring.
+From the project root:
 
+```bash
+python -m uvicorn app.main:app --app-dir backend --reload
+```
 
+Backend: `http://127.0.0.1:8000`
 
-\## 3. Main Objectives
+API documentation: `http://127.0.0.1:8000/docs`
 
+### Start the Frontend
 
+Open another terminal:
 
-\- Process hyperspectral satellite datasets.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-\- Normalize and preprocess spectral data.
+Open the local URL displayed by Vite, usually:
 
-\- Apply PCA for dimensionality reduction.
+`http://localhost:5173`
 
-\- Develop a hybrid 3D-CNN and Vision Transformer model.
+### Test Disease Prediction
 
-\- Classify healthy and stressed crop regions.
+1. Open the dashboard.
+2. Navigate to Disease Detection.
+3. Select a supported hyperspectral `.tif` or `.tiff` wheat image.
+4. Click Run Disease Prediction.
+5. View the predicted class and probability scores.
 
-\- Generate geospatial crop-stress heatmaps.
+## 8. Project Modules
 
-\- Provide predictions through a FastAPI backend.
+- Hyperspectral data preprocessing
+- Hybrid CNN and Vision Transformer model
+- Model training and evaluation
+- FastAPI prediction service
+- Interactive React dashboard
+- Disease detection interface
+- Spectral and crop-monitoring dashboard sections
 
-\- Visualize results using an interactive GIS dashboard.
+## 9. Team Contributions
 
+- **Aakash:** Team leadership, backend development, FastAPI services and system integration.
+- **Karan:** Machine learning, dataset research and preparation, model development, training and evaluation.
+- **Shweethasri:** Frontend and project support.
 
+## 10. Current Limitations and Future Scope
 
-\## 4. Technology Stack
+The current prototype demonstrates hyperspectral TIFF upload and wheat disease classification.
 
+Further work is required to improve model accuracy, validate predictions using larger and independent datasets, integrate reliable geospatial data, and evaluate disease progression over time.
 
+The proposed three-week early-warning capability is a future objective and has not yet been scientifically validated.
 
-\### Machine Learning
+## 11. Project Status
 
-\- Python
+**Working Prototype**
 
-\- PyTorch
+The frontend dashboard, backend API, and disease prediction workflow are integrated. The project is available in this GitHub repository:
 
-\- NumPy
-
-\- Pandas
-
-\- Scikit-learn
-
-
-
-\### Geospatial Processing
-
-\- Rasterio
-
-\- GDAL
-
-\- HDF5
-
-
-
-\### Backend
-
-\- FastAPI
-
-\- Uvicorn
-
-
-
-\### Frontend
-
-\- React
-
-\- Vite
-
-\- Deck.gl
-
-\- Mapbox
-
-\- Recharts
-
-
-
-\### Version Control
-
-\- Git
-
-\- GitHub
-
-
-
-\## 5. Project Modules
-
-
-
-1\. Geospatial Data Pipeline
-
-2\. Hyperspectral Preprocessing
-
-3\. PCA Dimensionality Reduction
-
-4\. Hybrid 3D-CNN and Vision Transformer
-
-5\. Model Training and Evaluation
-
-6\. FastAPI Inference API
-
-7\. GIS Dashboard and Heatmap Visualization
-
-8\. Historical Crop Health Analytics
-
-
-
-\## 6. Team Members
-
-
-
-| Member | Responsibility |
-
-|---|---|
-
-| Aakash | Team Leader, Backend, API and Integration |
-
-| Karan | Machine Learning and Deep Learning |
-
-| Mahesh | Frontend and GIS Dashboard |
-
-| Shweethasri | Dataset Preparation and Validation |
-
-
-
-\## 7. Development Duration
-
-
-
-30 Days
-
-
-
-\## 8. Expected Outcome
-
-
-
-A working prototype that processes hyperspectral data, estimates crop-stress risk and visualizes spatial predictions through an interactive agricultural dashboard.
-
-
-
-Predictions will be evaluated using suitable labeled data. Early disease forecasting claims will require independent temporal validation.
-
-
-
-\## 9. Project Status
-
-
-
-Development in Progress.
-
-
-
+https://github.com/Aakash25DS02/Terraspectra-Hyperspectral-Crop-Disease-Forecasting
