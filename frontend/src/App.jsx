@@ -425,48 +425,213 @@ function GISPage() {
 
 // DISEASE DETECTION PAGE
 function DiseasePage() {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [prediction, setPrediction] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0];
+    setPrediction(null);
+    setError("");
+
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    if (!/\.(tif|tiff)$/i.test(file.name)) {
+      setSelectedFile(null);
+      setError("Please select a hyperspectral TIFF file (.tif or .tiff).");
+      event.target.value = "";
+      return;
+    }
+
+    setSelectedFile(file);
+  };
+
+  const handlePredict = async () => {
+    if (!selectedFile) {
+      setError("Please choose a TIFF file first.");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+    setPrediction(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      const response = await fetch("http://127.0.0.1:8000/api/v1/predict", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.error || "Prediction request failed.");
+      }
+
+      setPrediction(result.data);
+    } catch (err) {
+      setError(err.message || "Could not connect to the prediction API. Check that the backend is running.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const probabilityRows = prediction?.class_probabilities
+    ? Object.entries(prediction.class_probabilities)
+    : [];
+
   return (
     <SectionPage
       title="Disease Detection Center"
       eyebrow="AI DIAGNOSTICS"
-      description="A workspace for crop disease screening and model-generated alerts."
+      description="Upload a wheat hyperspectral TIFF image and run the connected classification model."
       icon={ScanSearch}
     >
-      <div className="feature-grid">
-        <div className="panel feature-panel">
-          <div className="large-feature-icon">
-            <Microscope size={32} />
+      <div className="panel feature-panel" style={{ marginBottom: "20px" }}>
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">MODEL INFERENCE</p>
+            <h2>Image & Cube Analysis</h2>
           </div>
-
-          <h2>Image & Cube Analysis</h2>
-
-          <p className="panel-description">
-            The future detection workflow will accept crop imagery
-            or hyperspectral data for model analysis.
-          </p>
-
-          <span className="status-chip">
-            Model integration pending
-          </span>
+          <span className="status-chip">API prediction enabled</span>
         </div>
 
-        <div className="panel feature-panel">
-          <div className="large-feature-icon warning">
-            <ShieldCheck size={32} />
+        <p className="panel-description">
+          Select a supported .tif or .tiff hyperspectral wheat image. The file will be sent to the TerraSpectra prediction API.
+        </p>
+
+        <div style={{
+          marginTop: "22px",
+          padding: "24px",
+          border: "1px dashed rgba(105, 205, 150, 0.5)",
+          borderRadius: "14px",
+          background: "rgba(75, 170, 110, 0.06)",
+          display: "grid",
+          gap: "14px"
+        }}>
+          <label htmlFor="hyperspectral-file" style={{ fontWeight: 600 }}>
+            Choose hyperspectral TIFF file
+          </label>
+          <input
+            id="hyperspectral-file"
+            type="file"
+            accept=".tif,.tiff,image/tiff"
+            onChange={handleFileChange}
+            style={{ maxWidth: "100%", color: "inherit" }}
+          />
+          {selectedFile && (
+            <p style={{ margin: 0, fontSize: "13px", opacity: 0.8 }}>
+              Selected: <strong>{selectedFile.name}</strong> · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+            </p>
+          )}
+          <div>
+            <button
+              type="button"
+              onClick={handlePredict}
+              disabled={!selectedFile || isLoading}
+              style={{
+                border: 0,
+                borderRadius: "9px",
+                padding: "11px 20px",
+                background: !selectedFile || isLoading ? "#40564a" : "#55d99a",
+                color: "#102017",
+                fontWeight: 700,
+                cursor: !selectedFile || isLoading ? "not-allowed" : "pointer"
+              }}
+            >
+              {isLoading ? "Analyzing image..." : "Run disease prediction"}
+            </button>
           </div>
-
-          <h2>Diagnostic Reports</h2>
-
-          <p className="panel-description">
-            Disease classifications, confidence scores, and validation
-            details will appear here when the ML pipeline is connected.
-          </p>
-
-          <span className="status-chip">
-            Awaiting ML pipeline
-          </span>
+          {error && (
+            <p role="alert" style={{ margin: 0, color: "#ff8888", fontSize: "13px" }}>
+              {error}
+            </p>
+          )}
         </div>
       </div>
+
+      {prediction && (
+        <div className="panel feature-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">MODEL OUTPUT</p>
+              <h2>Diagnostic Report</h2>
+            </div>
+            <span className="status-chip">Prediction complete</span>
+          </div>
+
+          <p className="panel-description">
+            File: <strong>{prediction.image_name}</strong> · Crop: {prediction.crop}
+          </p>
+
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "16px",
+            margin: "20px 0",
+            padding: "20px",
+            borderRadius: "12px",
+            background: "rgba(85, 217, 154, 0.08)"
+          }}>
+            <div>
+              <span style={{ fontSize: "12px", opacity: 0.7 }}>PREDICTED CLASS</span>
+              <h2 style={{ margin: "6px 0 0" }}>{prediction.predicted_class}</h2>
+            </div>
+            <div>
+              <span style={{ fontSize: "12px", opacity: 0.7 }}>MODEL CONFIDENCE</span>
+              <h2 style={{ margin: "6px 0 0" }}>{Number(prediction.confidence_percentage).toFixed(2)}%</h2>
+            </div>
+          </div>
+
+          <h3 style={{ marginBottom: "14px" }}>Class probabilities</h3>
+          <div style={{ display: "grid", gap: "14px" }}>
+            {probabilityRows.map(([className, probability]) => {
+              const percentage = Number(probability) * 100;
+              return (
+                <div key={className}>
+                  <div style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    marginBottom: "6px",
+                    fontSize: "13px"
+                  }}>
+                    <strong>{className}</strong>
+                    <span>{percentage.toFixed(2)}%</span>
+                  </div>
+                  <div style={{
+                    height: "9px",
+                    borderRadius: "20px",
+                    background: "rgba(130, 160, 140, 0.16)",
+                    overflow: "hidden"
+                  }}>
+                    <div style={{
+                      width: `${Math.max(0, Math.min(100, percentage))}%`,
+                      height: "100%",
+                      borderRadius: "20px",
+                      background: "linear-gradient(90deg, #55d99a, #8be0b5)"
+                    }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="demo-note" style={{ marginTop: "20px" }}>
+            This is a model classification result, not a confirmed field diagnosis or validated early-warning forecast.
+            Confidence is not calibrated.
+          </p>
+        </div>
+      )}
     </SectionPage>
   );
 }
