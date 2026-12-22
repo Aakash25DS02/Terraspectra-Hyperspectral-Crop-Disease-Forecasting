@@ -1,0 +1,282 @@
+.upload-page {
+  padding: 30px;
+  flex: 1;
+  min-width: 0;
+  color: #1f2937;
+}
+
+.upload-header {
+  margin-bottom: 24px;
+}
+
+.upload-eyebrow {
+  color: #16834a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.upload-header h1 {
+  margin: 10px 0;
+  font-size: 28px;
+}
+
+.upload-header p,
+.upload-card-heading p {
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.upload-warning {
+  padding: 18px;
+  margin-bottom: 22px;
+  border: 1px solid #f2d18b;
+  border-left: 4px solid #d99a24;
+  border-radius: 9px;
+  background: #fffaf0;
+}
+
+.upload-warning strong {
+  display: block;
+  margin-bottom: 7px;
+  color: #805414;
+}
+
+.upload-warning p {
+  color: #735c35;
+  line-height: 1.6;
+}
+
+.upload-card,
+.upload-requirements {
+  padding: 24px;
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+}
+
+.upload-card-heading {
+  margin-bottom: 22px;
+}
+
+.upload-card-heading h2,
+.upload-requirements h2 {
+  margin-bottom: 7px;
+  font-size: 19px;
+}
+
+.upload-dropzone {
+  min-height: 190px;
+  padding: 25px;
+  border: 2px dashed #a7cdb5;
+  border-radius: 10px;
+  background: #f7fcf8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.upload-dropzone:hover {
+  background: #eff9f1;
+  border-color: #16834a;
+}
+
+.upload-dropzone input {
+  display: none;
+}
+
+.upload-icon {
+  font-size: 34px;
+  color: #16834a;
+}
+
+.upload-dropzone span:last-of-type {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.upload-file-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-top: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.upload-file-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upload-file-info span {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.upload-file-info button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.upload-submit {
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #16834a;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upload-submit:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.upload-error,
+.upload-success {
+  padding: 18px;
+  margin-top: 20px;
+  border-radius: 9px;
+}
+
+.upload-error {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #991b1b;
+}
+
+.upload-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.upload-error p,
+.upload-success > p {
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+.upload-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.upload-result-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 7px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.upload-result-grid span {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.upload-prediction-note {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.upload-requirements ul {
+  padding-left: 22px;
+  margin-top: 14px;
+  color: #4b5563;
+  line-height: 2;
+}
+
+@media (max-width: 650px) {
+  .upload-page {
+    padding: 20px 14px;
+  }
+
+  .upload-result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-card,
+  .upload-requirements {
+    padding: 17px;
+  }
+}
+
+/* Responsive layout and horizontal overflow fix */
+.upload-page {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  width: 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.upload-page *,
+.upload-page *::before,
+.upload-page *::after {
+  box-sizing: border-box;
+}
+
+.upload-header,
+.upload-warning,
+.upload-card,
+.upload-requirements {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.upload-header h1,
+.upload-header p,
+.upload-warning p {
+  overflow-wrap: anywhere;
+}
+
+.upload-dropzone {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.upload-card,
+.upload-requirements {
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .upload-page {
+    padding: 22px 18px;
+  }
+
+  .upload-header h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 650px) {
+  .upload-page {
+    padding: 18px 12px;
+  }
+}

@@ -1,0 +1,21 @@
+﻿# Python cache and temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+
+# Python virtual environments
+venv/
+.venv/
+ml/venv/
+backend/venv/
+
+# Local ML datasets and trained checkpoints
+data/
+datasets/raw/
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+
+# Generated model specifications and reports
