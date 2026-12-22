@@ -5,3 +5,4 @@ pandas
 numpy
 h5py
 rasterio
+httpx

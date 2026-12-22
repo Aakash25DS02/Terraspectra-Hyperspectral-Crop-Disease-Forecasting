@@ -105,3 +105,27 @@ export async function getDatasetClassAnalysis () {
 export async function getDatasetQualityReport () {
   return fetchApiData('/api/v1/dataset/quality-report')
 }
+
+
+export async function predictHyperspectralImage (file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/predict`, {
+    method: 'POST',
+    body: formData
+  })
+
+  const result = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const message =
+      typeof result.detail === 'string'
+        ? result.detail
+        : result.detail?.message || 'Hyperspectral prediction failed'
+
+    throw new Error(message)
+  }
+
+  return result
+}
